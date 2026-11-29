@@ -5,29 +5,32 @@ import 'bootstrap/dist/js/bootstrap.bundle.min.js';
 import './Navbar.css';
 
 
-export default function NavbarEnterprise({
-  user = {
-    name: 'Pepe Valdivia',
-    role: 'Encargado'
-  }
-}) {
+export default function NavbarEnterprise({ user }) {
 
-  // ========================================
-  // INICIALES DEL USUARIO
-  // ========================================
+    const nombreCompleto = user
+        ? `${user.nombres} ${user.apellidos}`
+        : 'Usuario';
 
-  let initials = ''
+    const rol = user?.Rol?.nombre || 'Encargado';
 
-  initials += user.name.charAt(0)
+    const getInitials = (name) => {
 
-  for (let i = 0; i < user.name.length; i++) {
+        if (!name) return 'U';
 
-    if (user.name[i] === ' ') {
-      initials += user.name[i + 1]
-      break
-    }
+        const partes = name.trim().split(/\s+/);
 
-  }
+        if (partes.length === 1) {
+            return partes[0].charAt(0).toUpperCase();
+        }
+
+        return (
+            partes[0].charAt(0) +
+            partes[partes.length - 1].charAt(0)
+        ).toUpperCase();
+
+    };
+
+    const initials = getInitials(nombreCompleto);
 
   return (
 
@@ -187,7 +190,7 @@ export default function NavbarEnterprise({
                 textTransform: 'uppercase'
               }}
             >
-              {user.role}
+              {rol}
             </span>
 
 
@@ -218,7 +221,7 @@ export default function NavbarEnterprise({
                 data-bs-toggle="dropdown"
                 aria-expanded="false"
               >
-                {user.name}
+                {nombreCompleto}
               </a>
 
 

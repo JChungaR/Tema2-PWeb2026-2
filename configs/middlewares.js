@@ -65,145 +65,94 @@ export function errorHandler(err, req, res, next) {
   });
 }
 
-export function requireAuth(req, res, next) {
-  // Verificar si es una petición API
-  const isApiRequest = req.path.startsWith('/api/');
-  
-  // Verificar si el usuario tiene sesión activa
-  const isAuthenticated = req.session && req.session.correo && req.session.role && req.session.password;
-  if (isAuthenticated) {
-    // Si está autenticado, continuar
-    return next();
-  }
-  
-  // Si NO está autenticado y es la ruta raíz '/'
-  if (req.path === '/') {
-    // Redireccionar a sign-in
-    return res.redirect('/sign-in');
-  }
-  
-  // Si NO está autenticado
-  if (isApiRequest || req.method !== 'GET') {
-    // Para APIs o métodos no-GET, devolver JSON
-    return res.status(401).json({
-      success: false,
-      message: 'Acceso no autorizado',
-      data: null,
-      error: 'Error 401: No autenticado'
-    });
-  }
-  
-  // Para peticiones GET no-API, mostrar vista 401
-  return res.status(401).render('401', {
-    title: 'Acceso no autorizado',
-    message: 'Debes iniciar sesión para acceder a esta página.',
-    statusCode: 401,
-    clase: 'hidden'
-  });
+function rutaInicioPorRol(role) {
+    if (role === 'estudiante') return '/estudiante';
+    if (role === 'encargado') return '/enterprise/';
+    if (role === 'administrador') return '/admin';
+    return '/sign-in';
 }
 
-// configs/middlewares.js
-/** 
- * Middleware para redirigir a usuarios autenticados
- * Si el usuario ya tiene sesión activa, lo redirige a la página principal
- */
-export function redirectIfAuthenticated(req, res, next) {
-  // Verificar si el usuario tiene sesión activa
-  const isAuthenticated = req.session && req.session.user && req.session.user.id;
-  
-  // Si está autenticado Y está intentando acceder a rutas de autenticación
-  const isAuthRoute = [
-    '/sign-in',
-    '/sign-up',
-    '/login',
-    '/register',
-    '/reset-password'
-  ].some(route => req.path === route);
-  
-  if (isAuthenticated && isAuthRoute) {
-    // Redirigir al home si ya está logueado y quiere acceder a rutas de auth
-    return res.redirect('/');
-  }
-  
-  // Si no está autenticado o no es una ruta de auth, continuar
-  next();
+export function requireAuth(req, res, next) {
+    const usuario = req.session?.user;
+
+    if (usuario?.id_usuario) {
+        return next();
+    }
+
+    if (req.path.startsWith('/api/')) {
+        return res.status(401).json({
+            success: false,
+            message: 'Debes iniciar sesión.',
+            data: null,
+            error: 'Error 401'
+        });
+    }
+
+    if (req.method !== 'GET') {
+        return res.redirect('/sign-in');
+    }
+
+    return res.redirect('/sign-in');
 }
 
 export function redirectIfLogin(req, res, next) {
-  // Verificar si el usuario tiene sesión activa
-  const isAuthenticated = req.session && req.session.correo && req.session.role && req.session.password;
-  
-  // Si está autenticado Y está intentando acceder a rutas de autenticación
-  const isAuthRoute = [
-    '/sign-in',
-    '/sign-up',
-    '/',
-    '/reglamento',
-    '/mesa-de-ayuda',
-    '/spaces',
-    '/recover-password',
-    '/sign-up',
-    '/sign-up/student',
-    '/sign-up/staff',
-    '/cuenta-creada',
-  ].some(route => req.path === route);
-  
-  if (isAuthenticated && isAuthRoute) {
-    // Redirigir al home si ya está logueado y quiere acceder a rutas de auth
-    if(req.session.role == 'estudiante'){
-      return res.redirect('/estudiante');
+    const usuario = req.session?.user;
+
+    if (usuario?.id_usuario) {
+        return res.redirect(rutaInicioPorRol(usuario.role));
     }
-    else if(req.session.role == 'encargado'){
-      return res.redirect('/enterprise/');
-    }
-  }
-  
-  // Si no está autenticado o no es una ruta de auth, continuar
-  next();
+
+    return next();
 }
 
-function rutaInicioPorRol(role) {
-  if (role === 'estudiante') return '/estudiante';
-  if (role === 'encargado') return '/enterprise/';
-  return '/'; // sin sesión
-}
+// Compatibilidad con las rutas que usan el nombre anterior.
+export const redirectIfAuthenticated = redirectIfLogin;
 
 export function soloRolEstudiante(req, res, next) {
-  // Verificar si el usuario tiene sesión activa
-  const role = req.session.role;
-  
-  if (role != 'estudiante') {
-      return res.status(401).render('401', {
-        title: 'Acceso no autorizado',
-        message: 'Debes tener el rol de estudiante',
-        statusCode: 401,
-        rutaInicio: rutaInicioPorRol(role),
-        
-        
-    });
-  }
-  
-  // Si no está autenticado o no es una ruta de auth, continuar
-  next();
+    if (req.session?.user?.role !== 'estudiante') {
+        return res.status(403).render('401', {
+            title: 'Acceso no autorizado',
+            message: 'Debes tener el rol de estudiante.',
+            statusCode: 403,
+            rutaInicio: rutaInicioPorRol(req.session?.user?.role)
+        });
+    }
+
+    return next();
 }
 
 export function soloRolEncargado(req, res, next) {
-  // Verificar si el usuario tiene sesión activa
-  const role = req.session.role;
-  
-  if (role != 'encargado') {
-      return res.status(401).render('401', {
-        title: 'Acceso no autorizado',
-        message: 'Debes tener el rol de encargado',
-        statusCode: 401,
-        rutaInicio: rutaInicioPorRol(role),
-        
-        
-    });
-  }
-  
-  // Si no está autenticado o no es una ruta de auth, continuar
-  next();
+    if (req.session?.user?.role !== 'encargado') {
+        return res.status(403).render('401', {
+            title: 'Acceso no autorizado',
+            message: 'Debes tener el rol de encargado.',
+            statusCode: 403,
+            rutaInicio: rutaInicioPorRol(req.session?.user?.role)
+        });
+    }
+
+    return next();
+}
+
+export function soloRolAdministrador(req, res, next) {
+    if (req.session?.user?.role !== 'administrador') {
+        return res.status(403).render('401', {
+            title: 'Acceso no autorizado',
+            message: 'Debes tener el rol de administrador.',
+            statusCode: 403,
+            rutaInicio: rutaInicioPorRol(req.session?.user?.role)
+        });
+    }
+
+    return next();
+}
+
+export function viewSession(req, res, next) {
+    res.locals.session = req.session;
+    res.locals.user = req.session?.user || null;
+    res.locals.isAuthenticated = !!req.session?.user?.id_usuario;
+
+    return next();
 }
 
 export function viewFlash(req, res, next) {
@@ -212,13 +161,6 @@ export function viewFlash(req, res, next) {
   next();
 }
 
-export function viewSession(req, res, next) {
-  res.locals.session = req.session;
-  res.locals.user = req.session?.user || null;
-  res.locals.isAuthenticated = !!req.session?.user?.id;
-
-  next();
-}
 
 export function viewEnv(req, res, next) {
   res.locals.BASE_URL = process.env.BASE_URL || '/';

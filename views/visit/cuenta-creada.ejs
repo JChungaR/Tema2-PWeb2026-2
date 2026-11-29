@@ -11,7 +11,7 @@
 
         <p>
             Enviamos un enlace de confirmación a
-            <strong><%= email %></strong>. Tienes 24 horas para
+            <strong><%= typeof email !== 'undefined' ? email : 'tu correo institucional' %></strong>. Tienes 24 horas para
             activarla.
 
         </p>

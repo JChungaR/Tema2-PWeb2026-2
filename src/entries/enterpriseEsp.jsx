@@ -4,6 +4,7 @@
 
 import React from 'react'
 import ReactDOM from 'react-dom/client'
+import React, { useState, useEffect } from 'react';
 
 import {
   BrowserRouter,
@@ -43,96 +44,149 @@ import DetalleIncidenciaPage from '../pages/EnterpriseEspacios/DetalleIncidencia
 // ========================================
 
 function EnterpriseLayout() {
-  return (
-    <>
-      <Cabecera variant="enterprise" />
 
-      <div className="enterprise-layout">
+    const [usuario, setUsuario] = useState(null);
+    const [cargando, setCargando] = useState(true);
 
-        {/* Sidebar vacío por ahora */}
-        <Sidebar />
+    useEffect(() => {
 
-        {/* Contenido que cambia según la ruta */}
-        <main className="enterprise-content">
+        fetch('/api/session')
+            .then(response => {
 
-          <Routes>
+                if (!response.ok) {
+                    throw new Error('No se pudo obtener la sesión');
+                }
 
-            <Route
+                return response.json();
 
-              path="/"
+            })
+            .then(resultado => {
 
-              element={<EspaciosPage />}
+                if (resultado.success) {
+                    setUsuario(resultado.data.user);
+                }
+
+            })
+            .catch(error => {
+                console.error('Error al obtener usuario:', error);
+            })
+            .finally(() => {
+                setCargando(false);
+            });
+
+    }, []);
+
+    if (cargando) {
+
+        return (
+            <div className="d-flex justify-content-center align-items-center min-vh-100">
+                <p>Cargando información del usuario...</p>
+            </div>
+        );
+
+    }
+
+    if (!usuario) {
+
+        window.location.href = '/sign-in';
+        return null;
+
+    }
+
+    return (
+
+        <>
+
+            <Cabecera
+                variant="enterprise"
+                user={usuario}
             />
 
-            <Route
-              path="reservas/buscar"
-              element={<BusquedaReservasPage />}
-            />
+            <div className="enterprise-layout">
 
-            <Route
-              path="espacios/nuevo"
-              element={<NuevoEspacioPage />}
-            />
+                <Sidebar />
 
-            <Route
-              path="espacios/detalle/:codigo"
-              element={<DetalleEspacioPage />}
-            />
+                <main className="enterprise-content">
 
-            <Route
-              path="espacios/estado/:codigo"
-              element={<EstadoPage />}
-            />
+                    <Routes>
 
-            <Route
-              path="espacios/horario/:codigo"
-              element={<HorarioPage />}
-            />
+                        <Route
+                            path="/"
+                            element={<EspaciosPage />}
+                        />
 
-             <Route
-              path="espacios/equipamiento/:codigo"
-              element={<EquipamientoPage />}
-            />
+                        <Route
+                            path="reservas/buscar"
+                            element={<BusquedaReservasPage />}
+                        />
 
-            <Route
-              path="bandeja"
-              element={<BandejaDelDiaPage />}
-            />
+                        <Route
+                            path="espacios/nuevo"
+                            element={<NuevoEspacioPage />}
+                        />
 
-            <Route
-              path="bandeja/sin-reservas"
-              element={<BandejaDelDiaPage empty={true} />}
-            />
+                        <Route
+                            path="espacios/detalle/:codigo"
+                            element={<DetalleEspacioPage />}
+                        />
 
-            <Route
-              path="bandeja/registro"
-              element={<RegistroLlegadaPage />}
-            />
+                        <Route
+                            path="espacios/estado/:codigo"
+                            element={<EstadoPage />}
+                        />
 
-            <Route
-              path="bloqueos"
-              element={<BloqueosPage />}
-            />
+                        <Route
+                            path="espacios/horario/:codigo"
+                            element={<HorarioPage />}
+                        />
 
-            <Route
-              path="incidencias"
-              element={<IncidenciasPage />}
-            />
+                        <Route
+                            path="espacios/equipamiento/:codigo"
+                            element={<EquipamientoPage />}
+                        />
 
-            <Route
-              path="incidencias/detalle/:codigo"
-              element={<DetalleIncidenciaPage />}
-            />
+                        <Route
+                            path="bandeja"
+                            element={<BandejaDelDiaPage />}
+                        />
 
-          </Routes>
+                        <Route
+                            path="bandeja/sin-reservas"
+                            element={<BandejaDelDiaPage empty={true} />}
+                        />
 
-        </main>
+                        <Route
+                            path="bandeja/registro"
+                            element={<RegistroLlegadaPage />}
+                        />
 
-      </div>
+                        <Route
+                            path="bloqueos"
+                            element={<BloqueosPage />}
+                        />
 
-      <Footer/>
-    </>
-  )
+                        <Route
+                            path="incidencias"
+                            element={<IncidenciasPage />}
+                        />
+
+                        <Route
+                            path="incidencias/detalle/:codigo"
+                            element={<DetalleIncidenciaPage />}
+                        />
+
+                    </Routes>
+
+                </main>
+
+            </div>
+
+            <Footer />
+
+        </>
+
+    );
+
 }
 
 

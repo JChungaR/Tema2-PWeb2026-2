@@ -1,21 +1,32 @@
+export default function Navbar({
+    user,
+    activeLink = "/estudiante/disponibilidad"
+}) {
 
-// src/partials/Navbar.jsx
-import React from 'react';
-import 'bootstrap/dist/js/bootstrap.bundle.min.js'; // Activa Dropdown y Collapse de Bootstrap
-import './Navbar.css';
+    const nombreCompleto = user
+        ? `${user.nombres} ${user.apellidos}`
+        : 'Usuario';
 
-export default function Navbar({ user = { name: "Pepe Valdivia", role: "Estudiante" }, activeLink = "/estudiantes/espacios" }) {
+    const getInitials = (name) => {
 
-  // Función para obtener las iniciales (Ej: "Pepe Valdivia" -> "PV")
-  const getInitials = (name) => {
-    if (!name) return "U";
-    const parts = name.trim().split(" ");
-    if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
-    return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
-  };
+        if (!name) return 'U';
 
+        const partes = name.trim().split(/\s+/);
 
-  const initials = getInitials(user.name);
+        if (partes.length === 1) {
+            return partes[0].charAt(0).toUpperCase();
+        }
+
+        return (
+            partes[0].charAt(0) +
+            partes[partes.length - 1].charAt(0)
+        ).toUpperCase();
+
+    };
+
+    const initials = getInitials(nombreCompleto);
+
+    const rol = user?.Rol?.nombre || 'Estudiante';
 
   return (
 
@@ -76,7 +87,7 @@ export default function Navbar({ user = { name: "Pepe Valdivia", role: "Estudian
             <div className="d-flex align-items-center mt-3 mt-lg-0 ms-auto">
               {/* Rol */}
               <span className="badge badge-rol rounded-2 me-3 px-3 py-2 font-monospace">
-                            {user.role}
+                            {rol}
                         </span>
 
               {/* Avatar de iniciales */}
@@ -93,7 +104,7 @@ export default function Navbar({ user = { name: "Pepe Valdivia", role: "Estudian
                     role="button"
                     data-bs-toggle="dropdown"
                     aria-expanded="false">
-                  {user.name}
+                  {nombreCompleto}
                 </a>
 
                 <ul className="dropdown-menu dropdown-menu-end shadow-sm dropdown-menu-custom mt-2" aria-labelledby="userMenuDropdown">

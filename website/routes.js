@@ -20,5 +20,12 @@ router.get('/cuenta-creada', redirectIfLogin, controller.cuenta_creada);
 router.get('/logout', controller.logout);
 router.get('/api/v1/sessions', api.sessionInfo);
 
+// =====================================================
+// API SESSION
+// =====================================================
+
+router.get('/api/session', api.sessionInfo);
+router.put('/api/session', api.actualizarMiCuenta);
+router.put('/api/session/password', api.actualizarContrasena);
 
 export default router;
