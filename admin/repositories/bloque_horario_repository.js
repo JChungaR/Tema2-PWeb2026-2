@@ -1,3 +1,4 @@
+import { Op } from 'sequelize';
 import { BloqueHorario, Espacio } from '../models/index.js';
 
 const listar = () => BloqueHorario.findAll({
@@ -11,17 +12,31 @@ const buscarPorId = (id) => BloqueHorario.findByPk(id, {
 const buscarPorEspacio = (id_espacio) =>
     BloqueHorario.findAll({ where: { id_espacio } });
 
-const buscarDisponibles = (fecha, id_espacio) =>
-    BloqueHorario.findAll({
-        where: { fecha, id_espacio, estado: 'disponible' }
+/**
+ * Bloques disponibles con filtros opcionales.
+ * Sin filtros devuelve todos los bloques libres.
+ */
+const buscarDisponibles = ({ fecha, id_espacio, desde } = {}) => {
+    const where = { estado: 'disponible' };
+
+    if (fecha) where.fecha = fecha;
+    if (id_espacio) where.id_espacio = id_espacio;
+    if (!fecha && desde) where.fecha = { [Op.gte]: desde };
+
+    return BloqueHorario.findAll({
+        where,
+        include: [{ model: Espacio }],
+        order: [['fecha', 'ASC'], ['hora_inicio', 'ASC']]
     });
+};
 
-const crear = (datos) => BloqueHorario.create(datos);
+const crear = (datos, opciones = {}) =>
+    BloqueHorario.create(datos, opciones);
 
-const actualizar = async (id, datos) => {
-    const registro = await BloqueHorario.findByPk(id);
+const actualizar = async (id, datos, opciones = {}) => {
+    const registro = await BloqueHorario.findByPk(id, opciones);
     if (!registro) return null;
-    return registro.update(datos);
+    return registro.update(datos, opciones);
 };
 
 const eliminar = async (id) => {

@@ -1,169 +1,299 @@
 // src/pages/reservas/MisReservas.jsx
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './MisReservas.css';
 import { ModalReservarBloque, ModalCancelarReserva } from './ModalReserva.jsx';
+import {
+    reservasApi,
+    OPCIONES_ESTADO,
+    claseBadge,
+    etiquetaEstado,
+    formatearFecha,
+    formatearRangoHoras
+} from './reservasApi.js';
 
-export const MOCK_RESERVAS = [
-    {
-        id: '1',
-        titulo: 'Laboratorio de Cómputo H-304',
-        estado: 'Confirmada',
-        fecha: '14/09/2026',
-        hora: '10:00 – 11:00',
-        ubicacion: 'Edificio de Ingeniería',
-        codigo: 'RSV-2026-0473',
-        detalleExtra: '4 asistentes',
-        permitirCancelar: true,
-        permitirVerDetalle: true,
-    },
-    {
-        id: '2',
-        titulo: 'Sala de Estudio Grupal E-201',
-        estado: 'Confirmada',
-        fecha: '15/09/2026',
-        hora: '18:00 – 19:00',
-        ubicacion: 'Pabellón E',
-        codigo: 'RSV-2026-0455',
-        detalleExtra: '6 asistentes',
-        permitirCancelar: true,
-        permitirVerDetalle: true,
-    },
-    {
-        id: '3',
-        titulo: 'Cabina de Grabación N-105',
-        estado: 'En curso',
-        fecha: '14/09/2026',
-        hora: '09:00 – 10:00',
-        ubicacion: 'Pabellón N',
-        codigo: 'RSV-2026-0468',
-        detalleExtra: '2 asistentes',
-        permitirCancelar: false,
-        permitirVerDetalle: true,
-    },
-    {
-        id: '4',
-        titulo: 'Sala de Reuniones A-410',
-        estado: 'Confirmada',
-        fecha: '17/09/2026',
-        hora: '14:00 – 15:00',
-        ubicacion: 'Pabellón A',
-        codigo: 'RSV-2026-0480',
-        detalleExtra: '8 asistentes',
-        permitirCancelar: true,
-        permitirVerDetalle: true,
-    },
-    {
-        id: '5',
-        titulo: 'Sala Biblioteca B-102',
-        estado: 'Atendida',
-        fecha: '08/09/2026',
-        hora: '11:00 – 12:00',
-        ubicacion: 'Biblioteca',
-        codigo: 'RSV-2026-0402',
-        detalleExtra: 'Llegada registrada 11:04',
-        permitirCancelar: false,
-        permitirVerDetalle: false,
-    },
-    {
-        id: '6',
-        titulo: 'Laboratorio de Redes H-201',
-        estado: 'Inasistencia',
-        fecha: '03/09/2026',
-        hora: '16:00 – 17:00',
-        ubicacion: 'Ingeniería',
-        codigo: 'RSV-2026-0367',
-        detalleExtra: 'marcada por Jorge Ramírez',
-        permitirCancelar: false,
-        permitirVerDetalle: false,
-    },
-];
+const FILTROS_INICIALES = {
+    estado: '',
+    desde: '',
+    hasta: '',
+    q: ''
+};
 
-export function MisReservas({ reservasLista = MOCK_RESERVAS }) {
+const ESTADOS_PROXIMOS = ['confirmada', 'en_curso', 'pendiente'];
+const ESTADOS_HISTORICOS = ['atendida', 'inasistencia', 'cancelada'];
+
+export function MisReservas() {
     const navigate = useNavigate();
-    const handleVerDetalle = (id) => navigate(`/estudiante/detalle/${id}`);
 
-    const tieneReservas = reservasLista.length > 0;
+    const [reservas, setReservas] = useState([]);
+    const [resumen, setResumen] = useState(null);
+    const [cargando, setCargando] = useState(true);
+    const [error, setError] = useState('');
+    const [aviso, setAviso] = useState('');
 
-    // Estados de Modales
+    const [filtros, setFiltros] = useState(FILTROS_INICIALES);
+    const [busqueda, setBusqueda] = useState('');
+    const [version, setVersion] = useState(0);
+
     const [showModalReserva, setShowModalReserva] = useState(false);
-    const [modoModalReserva, setModoModalReserva] = useState('normal'); // 'normal' | 'tope_excedido' | 'solapamiento'
-
-    const [showModalCancelar, setShowModalCancelar] = useState(false);
     const [reservaACancelar, setReservaACancelar] = useState(null);
+    const [cancelando, setCancelando] = useState(false);
+    const [errorCancelacion, setErrorCancelacion] = useState('');
 
-    // Handlers
-    const handleAbrirReservaModal = (modo = 'normal') => {
-        setModoModalReserva(modo);
-        setShowModalReserva(true);
+    // Debounce del buscador
+    useEffect(() => {
+        const temporizador = setTimeout(() => {
+            setFiltros((actuales) => ({ ...actuales, q: busqueda.trim() }));
+        }, 350);
+
+        return () => clearTimeout(temporizador);
+    }, [busqueda]);
+
+    const cargarResumen = useCallback(async () => {
+        try {
+            setResumen(await reservasApi.resumen());
+        } catch {
+            // El resumen es informativo: no bloquea la lista.
+        }
+    }, []);
+
+    useEffect(() => {
+        let activo = true;
+
+        setCargando(true);
+        setError('');
+
+        reservasApi
+            .listar(filtros)
+            .then((datos) => {
+                if (activo) setReservas(Array.isArray(datos) ? datos : []);
+            })
+            .catch((fallo) => {
+                if (activo) setError(fallo.message);
+            })
+            .finally(() => {
+                if (activo) setCargando(false);
+            });
+
+        return () => {
+            activo = false;
+        };
+    }, [filtros, version]);
+
+    useEffect(() => {
+        cargarResumen();
+    }, [cargarResumen, version]);
+
+    const recargar = () => setVersion((valor) => valor + 1);
+
+    const cambiarFiltro = (campo, valor) => {
+        setFiltros((actuales) => ({ ...actuales, [campo]: valor }));
     };
 
-    const handleAbrirCancelarModal = (reserva) => {
+    const limpiarFiltros = () => {
+        setBusqueda('');
+        setFiltros(FILTROS_INICIALES);
+    };
+
+    const hayFiltrosActivos = Boolean(
+        filtros.estado || filtros.desde || filtros.hasta || filtros.q
+    );
+
+    const handleVerDetalle = (reserva) =>
+        navigate(`/estudiante/detalle/${reserva.id}`);
+
+    const handleAbrirCancelar = (reserva) => {
+        setErrorCancelacion('');
         setReservaACancelar(reserva);
-        setShowModalCancelar(true);
     };
 
-    const handleConfirmarCancelacion = (motivo) => {
-        console.log('Reserva cancelada:', reservaACancelar?.codigo, 'Motivo:', motivo);
-        setShowModalCancelar(false);
+    const handleConfirmarCancelacion = async (motivo) => {
+        if (!reservaACancelar) return;
+
+        setCancelando(true);
+        setErrorCancelacion('');
+
+        try {
+            await reservasApi.cancelar(reservaACancelar.id, motivo);
+            setAviso(`La reserva ${reservaACancelar.codigo} fue cancelada.`);
+            setReservaACancelar(null);
+            recargar();
+        } catch (fallo) {
+            setErrorCancelacion(fallo.message);
+        } finally {
+            setCancelando(false);
+        }
     };
+
+    const handleReservaCreada = (reserva) => {
+        setShowModalReserva(false);
+        navigate('/estudiante/confirmacion-reserva', {
+            state: { reserva }
+        });
+    };
+
+    const proximas = reservas.filter((reserva) =>
+        ESTADOS_PROXIMOS.includes(reserva.estado)
+    );
+
+    const historicas = reservas
+        .filter((reserva) => ESTADOS_HISTORICOS.includes(reserva.estado))
+        .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+
+    const tieneReservas = reservas.length > 0;
 
     return (
         <div className="container py-4 mis-reservas-page">
-            {/* Control para probar los tres estados del Modal de Reservar (Solo para Pruebas/Demo) */}
-            <div className="bg-white p-2 mb-3 rounded border d-flex gap-2 align-items-center flex-wrap">
-                <small className="fw-bold text-secondary">Probar Popups:</small>
-                <button type="button" className="btn btn-sm btn-outline-warning" onClick={() => handleAbrirReservaModal('solapamiento')}>
-                    Modal Solapamiento
-                </button>
-                <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => handleAbrirReservaModal('tope_excedido')}>
-                    Modal Tope Excedido
-                </button>
-            </div>
-
             <Header
+                resumen={resumen}
                 tieneReservas={tieneReservas}
-                onBuscarEspacio={() => handleAbrirReservaModal('normal')}
+                onBuscarEspacio={() => setShowModalReserva(true)}
             />
-            <SearchBar mostrarFechas={tieneReservas} />
 
-            {tieneReservas ? (
-                <Reservas
-                    reservasLista={reservasLista}
-                    onCancelarReserva={handleAbrirCancelarModal}
-                    onVerDetalle={handleVerDetalle}
-                />
-            ) : (
-                <ReservasVacio onBuscarEspacio={() => handleAbrirReservaModal('normal')} />
+            {aviso && (
+                <div className="alert alert-success alert-dismissible d-flex justify-content-between align-items-center" role="status">
+                    <span>{aviso}</span>
+                    <button
+                        type="button"
+                        className="btn-close"
+                        aria-label="Cerrar"
+                        onClick={() => setAviso('')}
+                    />
+                </div>
             )}
 
-            {/* Componentes de Popups Conditional Modals */}
+            <SearchBar
+                filtros={filtros}
+                onCambiar={cambiarFiltro}
+                busqueda={busqueda}
+                onBuscar={setBusqueda}
+                mostrarFechas={tieneReservas || hayFiltrosActivos}
+                onLimpiar={limpiarFiltros}
+            />
+
+            {cargando && (
+                <div className="card reserva-card border-0 p-5 text-center" role="status" aria-live="polite">
+                    <div className="spinner-border text-success mx-auto mb-3" />
+                    <p className="text-secondary mb-0">Cargando tus reservas…</p>
+                </div>
+            )}
+
+            {!cargando && error && (
+                <div className="alert alert-danger" role="alert">
+                    <strong className="d-block mb-1">No se pudieron cargar las reservas.</strong>
+                    <span>{error}</span>
+                    <div className="mt-3">
+                        <button type="button" className="btn btn-sm btn-outline-danger" onClick={recargar}>
+                            Reintentar
+                        </button>
+                    </div>
+                </div>
+            )}
+
+            {!cargando && !error && tieneReservas && (
+                <div className="d-flex flex-column gap-4">
+                    {proximas.length > 0 && (
+                        <section>
+                            <h2 className="h5 section-title mb-3">Próximas</h2>
+                            <div className="row g-3">
+                                {proximas.map((reserva) => (
+                                    <div className="col-12 col-md-6" key={reserva.id || reserva.codigo}>
+                                        <ReservaCard
+                                            reserva={reserva}
+                                            mostrarCancelar={true}
+                                            onCancelarReserva={handleAbrirCancelar}
+                                            onVerDetalle={handleVerDetalle}
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                        </section>
+                    )}
+
+                    {historicas.length > 0 && (
+                        <section>
+                            <h2 className="h5 section-title mb-3">Históricas</h2>
+                            <div className="row g-3">
+                                {historicas.map((reserva) => (
+                                    <div className="col-12 col-md-6" key={reserva.id || reserva.codigo}>
+                                        <ReservaCard
+                                            reserva={reserva}
+                                            mostrarCancelar={false}
+                                            mostrarVerDetalle={false}
+                                            onCancelarReserva={handleAbrirCancelar}
+                                            onVerDetalle={handleVerDetalle}
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                        </section>
+                    )}
+
+                    {historicas.length === 0 && proximas.length > 0 && (
+                        <section>
+                            <h2 className="h5 section-title mb-3">Históricas</h2>
+                            <div className="card empty-state-card border-0 py-4 text-center">
+                                <div className="card-body py-3 d-flex flex-column align-items-center justify-content-center">
+                                    <p className="text-secondary mb-0 empty-state-text">
+                                        {hayFiltrosActivos
+                                            ? 'No encontramos reservas pasadas que coincidan con los filtros.'
+                                            : 'Tus reservas atendidas, inasistencia y canceladas aparecerán aquí.'}
+                                    </p>
+                                    {hayFiltrosActivos && (
+                                        <button type="button" className="btn btn-outline-verde px-4 py-2 fw-semibold mt-3" onClick={limpiarFiltros}>
+                                            Limpiar filtros
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+                        </section>
+                    )}
+
+                    {proximas.length === 0 && historicas.length === 0 && (
+                        <SinResultados onLimpiar={limpiarFiltros} />
+                    )}
+                </div>
+            )}
+
+            {!cargando && !error && !tieneReservas && (
+                hayFiltrosActivos
+                    ? <SinResultados onLimpiar={limpiarFiltros} />
+                    : <ReservasVacio onBuscarEspacio={() => setShowModalReserva(true)} />
+            )}
+
             <ModalReservarBloque
                 show={showModalReserva}
-                modo={modoModalReserva}
                 onClose={() => setShowModalReserva(false)}
-                onConfirm={() => setShowModalReserva(false)}
+                onCreada={handleReservaCreada}
+                resumen={resumen}
             />
 
             <ModalCancelarReserva
-                show={showModalCancelar}
+                show={Boolean(reservaACancelar)}
                 reserva={reservaACancelar}
-                onClose={() => setShowModalCancelar(false)}
+                onClose={() => {
+                    setReservaACancelar(null);
+                    setErrorCancelacion('');
+                }}
                 onConfirm={handleConfirmarCancelacion}
+                enviando={cancelando}
+                error={errorCancelacion}
             />
         </div>
     );
 }
 
-export function Header({ tieneReservas, onBuscarEspacio }) {
+export function Header({ resumen, tieneReservas, onBuscarEspacio }) {
+    const detalleSemana = resumen
+        ? `${resumen.horas_usadas_semana} de ${resumen.limite_horas_semanales} horas usadas esta semana · ${resumen.inasistencias} inasistencia(s) acumulada(s)`
+        : null;
+
     return (
         <div className="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center mb-4 gap-3">
             <div>
                 <h1 className="h2 fw-bold text-dark mb-1">Mis reservas</h1>
-                {tieneReservas && (
-                    <p className="text-secondary mb-0 fs-6">
-                        5 de 8 horas usadas del 14/09 al 19/09 · 1 inasistencia acumulada
-                    </p>
+                {detalleSemana && (
+                    <p className="text-secondary mb-0 fs-6">{detalleSemana}</p>
                 )}
             </div>
 
@@ -179,34 +309,76 @@ export function Header({ tieneReservas, onBuscarEspacio }) {
     );
 }
 
-export function SearchBar({ mostrarFechas }) {
+export function SearchBar({
+    filtros,
+    onCambiar,
+    busqueda,
+    onBuscar,
+    mostrarFechas,
+    onLimpiar
+}) {
     return (
         <div className="card search-bar-card border-0 p-3 mb-4">
             <div className="row g-2 align-items-center">
                 <div className="col-12 col-md-auto">
-                    <button className="btn btn-dropdown-filter w-100 text-start" type="button">
-                        Estado: Todos <span className="ms-1">▾</span>
-                    </button>
+                    <select
+                        className="form-select btn-dropdown-filter w-100"
+                        aria-label="Filtrar por estado"
+                        value={filtros.estado}
+                        onChange={(evento) => onCambiar('estado', evento.target.value)}
+                    >
+                        {OPCIONES_ESTADO.map((opcion) => (
+                            <option key={opcion.valor || 'todos'} value={opcion.valor}>
+                                {opcion.etiqueta === 'Todos' ? 'Todos los estados' : opcion.etiqueta}
+                            </option>
+                        ))}
+                    </select>
                 </div>
 
                 {mostrarFechas && (
                     <>
                         <div className="col-12 col-sm-6 col-md-auto">
-                            <div className="date-filter-box">Desde 14/09/2026</div>
+                            <label className="visually-hidden" htmlFor="filtro-desde">Desde</label>
+                            <input
+                                id="filtro-desde"
+                                type="date"
+                                className="form-control date-filter-box"
+                                value={filtros.desde}
+                                onChange={(evento) => onCambiar('desde', evento.target.value)}
+                            />
                         </div>
                         <div className="col-12 col-sm-6 col-md-auto">
-                            <div className="date-filter-box">Hasta 30/09/2026</div>
+                            <label className="visually-hidden" htmlFor="filtro-hasta">Hasta</label>
+                            <input
+                                id="filtro-hasta"
+                                type="date"
+                                className="form-control date-filter-box"
+                                value={filtros.hasta}
+                                onChange={(evento) => onCambiar('hasta', evento.target.value)}
+                            />
                         </div>
                     </>
                 )}
 
                 <div className="col">
+                    <label className="visually-hidden" htmlFor="filtro-busqueda">Buscar</label>
                     <input
+                        id="filtro-busqueda"
                         type="text"
                         className="form-control search-input"
-                        placeholder="Buscar por código o espacio..."
+                        placeholder="Buscar por espacio o código..."
+                        value={busqueda}
+                        onChange={(evento) => onBuscar(evento.target.value)}
                     />
                 </div>
+
+                {(filtros.estado || filtros.desde || filtros.hasta || filtros.q) && (
+                    <div className="col-auto">
+                        <button type="button" className="btn btn-link p-0 text-decoration-none" onClick={onLimpiar}>
+                            Limpiar
+                        </button>
+                    </div>
+                )}
             </div>
         </div>
     );
@@ -233,109 +405,69 @@ export function ReservasVacio({ onBuscarEspacio }) {
     );
 }
 
-export function Reservas({ reservasLista = [], onCancelarReserva, onVerDetalle }) {
-    const proximas = reservasLista.filter(
-        (r) => r.estado === 'Confirmada' || r.estado === 'En curso'
-    );
-    const historicas = reservasLista.filter(
-        (r) => r.estado === 'Atendida' || r.estado === 'Inasistencia'
-    );
-
+function SinResultados({ onLimpiar }) {
     return (
-        <div className="d-flex flex-column gap-4">
-            {proximas.length > 0 && (
-                <section>
-                    <h2 className="h5 section-title mb-3">Próximas</h2>
-                    <div className="row g-3">
-                        {proximas.map((reserva) => (
-                            <div className="col-12 col-md-6" key={reserva.id || reserva.codigo}>
-                                <ReservaCard
-                                    reserva={reserva}
-                                    onCancelarReserva={onCancelarReserva}
-                                    onVerDetalle={onVerDetalle}
-                                />
-                            </div>
-                        ))}
-                    </div>
-                </section>
-            )}
-
-            {historicas.length > 0 && (
-                <section>
-                    <h2 className="h5 section-title mb-3">Históricas</h2>
-                    <div className="row g-3">
-                        {historicas.map((reserva) => (
-                            <div className="col-12 col-md-6" key={reserva.id || reserva.codigo}>
-                                <ReservaCard
-                                    reserva={reserva}
-                                    onCancelarReserva={onCancelarReserva}
-                                    onVerDetalle={onVerDetalle}
-                                />
-                            </div>
-                        ))}
-                    </div>
-                </section>
-            )}
+        <div className="card empty-state-card border-0 py-5 text-center">
+            <div className="card-body py-5 d-flex flex-column align-items-center justify-content-center">
+                <h3 className="h5 fw-bold text-dark mb-2">Sin resultados</h3>
+                <p className="text-secondary mb-4 empty-state-text">
+                    No encontramos reservas que coincidan con los filtros seleccionados.
+                </p>
+                <button type="button" className="btn btn-outline-verde px-4 py-2 fw-semibold" onClick={onLimpiar}>
+                    Limpiar filtros
+                </button>
+            </div>
         </div>
     );
 }
 
-export function ReservaCard({ reserva, onCancelarReserva, onVerDetalle }) {
-    const getBadgeStyle = (estado) => {
-        switch (estado) {
-            case 'Confirmada':
-                return 'badge-confirmada';
-            case 'En curso':
-                return 'badge-en-curso';
-            case 'Atendida':
-                return 'badge-atendida';
-            case 'Inasistencia':
-                return 'badge-inasistencia';
-            default:
-                return 'bg-secondary text-white';
-        }
-    };
-
-    const tieneAcciones = reserva.permitirCancelar || reserva.permitirVerDetalle;
+export function ReservaCard({ reserva, mostrarCancelar = false, mostrarVerDetalle = true, onCancelarReserva, onVerDetalle }) {
+    const detalleExtra = reserva.invitados_count
+        ? `${reserva.cantidad_asistentes} asistente(s) · ${reserva.invitados_count} invitado(s)`
+        : `${reserva.cantidad_asistentes} asistente(s)`;
 
     return (
         <div className="card reserva-card border-0 h-100 p-3">
             <div className="card-body p-0 d-flex flex-column">
-                <div className="d-flex justify-content-between align-items-start mb-2">
+                <div className="d-flex justify-content-between align-items-start mb-2 gap-2">
                     <h3 className="h6 fw-bold text-dark mb-0 title-space">{reserva.titulo}</h3>
-                    <span className={`badge border-0 rounded-1 px-2 py-1 fw-medium ${getBadgeStyle(reserva.estado)}`}>
-                        {reserva.estado}
+                    <span className={`badge border-0 rounded-1 px-2 py-1 fw-medium ${claseBadge(reserva.estado)}`}>
+                        {etiquetaEstado(reserva.estado)}
                     </span>
                 </div>
 
                 <div className="text-secondary small mb-1">
-                    {reserva.fecha} · {reserva.hora} · {reserva.ubicacion}
+                    {formatearFecha(reserva.fecha)} · {formatearRangoHoras(reserva.hora_inicio, reserva.hora_fin)}
+                    {reserva.ubicacion ? ` · ${reserva.ubicacion}` : ''}
                 </div>
 
-                <div className="text-secondary small mb-3">
-                    {reserva.codigo} · {reserva.detalleExtra}
+                <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <span className="badge text-bg-light border rounded-1 px-2 py-1 fw-medium">
+                        {reserva.codigo}
+                    </span>
+                    <span className="text-secondary small">{detalleExtra}</span>
                 </div>
 
-                {tieneAcciones && (
+                {(mostrarCancelar || mostrarVerDetalle) && (
                     <>
                         <hr className="hr-card mt-auto mb-3" />
-                        <div className="d-flex gap-3 align-items-center">
-                            {reserva.permitirVerDetalle && (
-                                <button
-                                    type="button"
-                                    className="btn btn-link p-0 text-decoration-none btn-ver-detalle"
-                                    onClick={() => onVerDetalle?.(reserva.id)}
-                                >
-                                    Ver detalle
-                                </button>
-                            )}
-                            {reserva.permitirCancelar && (
+                        <div className="d-flex gap-3 align-items-center justify-content-end">
+                            {mostrarCancelar && reserva.permitir_cancelar && (
                                 <button
                                     type="button"
                                     className="btn btn-link p-0 text-decoration-none btn-cancelar"
                                     onClick={() => onCancelarReserva(reserva)}
                                 >
                                     Cancelar
+                                </button>
+                            )}
+                            {mostrarVerDetalle && (
+                                <button
+                                    type="button"
+                                    className="btn btn-link p-0 text-decoration-none btn-ver-detalle"
+                                    onClick={() => onVerDetalle?.(reserva)}
+                                >
+                                    Ver detalle
                                 </button>
                             )}
                         </div>
@@ -345,3 +477,5 @@ export function ReservaCard({ reserva, onCancelarReserva, onVerDetalle }) {
         </div>
     );
 }
+
+export default MisReservas;

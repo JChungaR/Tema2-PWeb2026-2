@@ -26,10 +26,11 @@ export const obtenerBloque = async (req, res) => {
 export const listarBloquesPorEspacio = async (req, res) => {
     try {
         res.json(
-            await bloqueService.listarBloquesDisponibles(
-                req.query.fecha,
-                req.query.id_espacio
-            )
+            await bloqueService.listarBloquesDisponibles({
+                fecha: req.query.fecha,
+                id_espacio: req.query.id_espacio,
+                desde: req.query.desde
+            })
         );
     } catch (error) {
         res.status(400).json({ error: error.message });

@@ -58,6 +58,9 @@ router.delete('/api/v1/nations/:id', nationApis.deleteNation);
 router.get('/api/v1/usuarios', requireAuth, soloRolAdministrador,
     usuarioApi.listarUsuarios);
 
+router.get('/api/v1/usuarios/buscar', requireAuth,
+    usuarioApi.buscarUsuarios);
+
 router.get('/api/v1/usuarios/:id', requireAuth, soloRolAdministrador,
     usuarioApi.obtenerUsuario);
 
@@ -199,6 +202,25 @@ router.delete('/api/v1/bloques/:id', requireAuth, soloRolAdministrador,
 // =====================================================
 // API RESERVA
 // =====================================================
+
+// HU-4 · Reservas del usuario autenticado (estudiante)
+router.get('/api/v1/mis-reservas', requireAuth,
+    reservaApi.listarMisReservas);
+
+router.get('/api/v1/mis-reservas/resumen', requireAuth,
+    reservaApi.obtenerMiResumen);
+
+router.get('/api/v1/mis-reservas/historial', requireAuth,
+    reservaApi.listarMiHistorial);
+
+router.get('/api/v1/mis-reservas/:id', requireAuth,
+    reservaApi.obtenerMiReserva);
+
+router.post('/api/v1/mis-reservas', requireAuth,
+    reservaApi.crearMiReserva);
+
+router.post('/api/v1/mis-reservas/:id/cancelar', requireAuth,
+    reservaApi.cancelarMiReserva);
 
 router.get('/api/v1/reservas', requireAuth, soloRolAdministrador,
     reservaApi.listarReservas);

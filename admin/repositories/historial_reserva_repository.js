@@ -14,7 +14,8 @@ const buscarPorReserva = (id_reserva) =>
         order: [['fecha_hora', 'DESC']]
     });
 
-const crear = (datos) => HistorialReserva.create(datos);
+const crear = (datos, opciones = {}) =>
+    HistorialReserva.create(datos, opciones);
 
 const eliminar = async (id) => {
     const registro = await HistorialReserva.findByPk(id);

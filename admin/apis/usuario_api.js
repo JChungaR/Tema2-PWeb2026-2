@@ -24,8 +24,7 @@ export const obtenerUsuario = async (req, res) => {
     }
 };
 
-export const obtenerUsuarioPorCorreo = async (req, res) => {
-    try {
+export const obtenerUsuarioPorCorreo = async (req, res) => {    try {
         const usuario = await usuarioService.obtenerUsuarioPorCorreo(req.params.correo);
 
         if (!usuario) {
@@ -66,5 +65,19 @@ export const eliminarUsuario = async (req, res) => {
         res.json({ mensaje: 'Usuario eliminado correctamente' });
     } catch (error) {
         res.status(400).json({ error: error.message });
+    }
+};
+
+/**
+ * Búsqueda liviana de usuarios para invitar a una reserva.
+ * Solo expone datos públicos (nunca password_hash).
+ */
+export const buscarUsuarios = async (req, res) => {
+    try {
+        const texto = req.query.q || req.query.name || '';
+        const usuarios = await usuarioService.buscarUsuarios(texto);
+        res.json(usuarios);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
     }
 };

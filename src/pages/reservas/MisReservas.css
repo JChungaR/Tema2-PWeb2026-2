@@ -112,6 +112,16 @@
     color: #b3322b !important;
 }
 
+.badge-cancelada {
+    background-color: #ececec !important;
+    color: #6a7a78 !important;
+}
+
+.badge-pendiente {
+    background-color: #fff4d6 !important;
+    color: #8c5d14 !important;
+}
+
 /* Estado Vacío (Empty State) */
 .empty-state-card {
     background-color: var(--c_superficie);

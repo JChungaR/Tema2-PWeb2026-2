@@ -41,6 +41,26 @@ const buscarUltimoCodigoEstudiante = (anio) => {
     });
 };
 
+const buscarPorIds = (ids) => Usuario.findAll({
+    where: { id_usuario: { [Op.in]: ids } },
+    attributes: ['id_usuario', 'nombres', 'apellidos', 'correo']
+});
+
+const buscarPorTexto = (texto, limite = 8) => Usuario.findAll({
+    where: {
+        [Op.or]: [
+            { nombres: { [Op.iLike]: `%${texto}%` } },
+            { apellidos: { [Op.iLike]: `%${texto}%` } },
+            { correo: { [Op.iLike]: `%${texto}%` } },
+            { codigo: { [Op.iLike]: `%${texto}%` } }
+        ]
+    },
+    attributes: ['id_usuario', 'nombres', 'apellidos', 'correo', 'codigo'],
+    order: [['apellidos', 'ASC'], ['nombres', 'ASC']],
+    limit: limite
+});
+
 export default {
-    listar, buscarPorId, buscarPorCorreo, crear, actualizar, eliminar, buscarUltimoCodigoEstudiante
+    listar, buscarPorId, buscarPorCorreo, crear, actualizar, eliminar, buscarUltimoCodigoEstudiante,
+    buscarPorIds, buscarPorTexto
 };

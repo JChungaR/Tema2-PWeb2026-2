@@ -3,12 +3,18 @@ import bloqueRepository from '../repositories/bloque_horario_repository.js';
 const listarBloques = () => bloqueRepository.listar();
 const obtenerBloque = (id) => bloqueRepository.buscarPorId(id);
 
-const listarBloquesDisponibles = (fecha, id_espacio) => {
-    if (!fecha || !id_espacio) {
-        throw new Error('Debes indicar la fecha y el espacio');
+/**
+ * Bloques libres. Los filtros son opcionales:
+ * { fecha, id_espacio, desde }
+ */
+const listarBloquesDisponibles = (filtros = {}) => {
+    const { fecha, id_espacio } = filtros;
+
+    if (fecha && id_espacio) {
+        return bloqueRepository.buscarDisponibles({ fecha, id_espacio });
     }
 
-    return bloqueRepository.buscarDisponibles(fecha, id_espacio);
+    return bloqueRepository.buscarDisponibles(filtros);
 };
 
 const registrarBloque = async (datos) => {

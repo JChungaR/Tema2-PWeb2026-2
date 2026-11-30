@@ -72,8 +72,29 @@ const eliminarUsuario = async (id) => {
     return eliminado;
 };
 
-const generarCodigoEstudiante = async () => {
-    const anio = new Date().getFullYear();
+const buscarUsuarios = (texto, limite = 8) => {
+    const termino = String(texto || '').trim();
+
+    if (termino.length < 2) {
+        return Promise.resolve([]);
+    }
+
+    return usuarioRepository.buscarPorTexto(termino, limite);
+};
+
+const buscarUsuariosPorIds = (ids) => {
+    const lista = (Array.isArray(ids) ? ids : [])
+        .map((id) => Number(id))
+        .filter((id) => Number.isInteger(id) && id > 0);
+
+    if (!lista.length) {
+        return Promise.resolve([]);
+    }
+
+    return usuarioRepository.buscarPorIds(lista);
+};
+
+const generarCodigoEstudiante = async () => {    const anio = new Date().getFullYear();
 
     const ultimoUsuario =
         await usuarioRepository.buscarUltimoCodigoEstudiante(anio);
@@ -104,5 +125,7 @@ export default {
     iniciarSesion,
     actualizarUsuario,
     eliminarUsuario,
+    buscarUsuarios,
+    buscarUsuariosPorIds,
     generarCodigoEstudiante
 };
