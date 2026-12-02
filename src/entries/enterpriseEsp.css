@@ -26,6 +26,7 @@
     --enterprise-info: #3B6FA8;
 }
 
+
 html,
 body,
 #root {
@@ -41,6 +42,7 @@ body,
 body {
     min-height: 100vh;
 }
+
 
 
 /* =========================================================
@@ -62,6 +64,7 @@ body {
 .enterprise-layout {
     display: flex;
 
+
     width: 100%;
     min-height: calc(100vh - 64px);
 
@@ -69,6 +72,7 @@ body {
     padding: 0;
 
     background: #F6F8F8;
+
 }
 
 
@@ -104,6 +108,7 @@ body {
     color: var(--enterprise-tinta);
 
     background: #F6F8F8;
+
 }
 
 
@@ -351,9 +356,11 @@ body {
 @media (max-width: 991px) {
 
     .enterprise-layout {
+
         width: 100%;
 
         margin: 0;
+
 
         flex-direction: column;
     }
@@ -378,15 +385,18 @@ body {
 @media (max-width: 576px) {
 
     .enterprise-layout {
+
         width: 100%;
 
         margin: 0;
+
     }
 
 
     .enterprise-content {
         padding: 20px 15px;
     }
+
 
 }
 
@@ -425,3 +435,4 @@ body {
 
   white-space: nowrap;
 }
+

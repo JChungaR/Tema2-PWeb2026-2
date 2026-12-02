@@ -1,0 +1,12 @@
+app.get('/disponibilidad', (req, res) => {
+    res.render('disponibilidad', {
+        sedes: ['Monterrico'],
+        tipos: [
+            'Sala de estudio grupal',
+            'Laboratorio de cómputo',
+            'Cabina de grabación',
+            'Auditorio'
+        ],
+        espacios: []
+    });
+});

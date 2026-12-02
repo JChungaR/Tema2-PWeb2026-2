@@ -1,8 +1,8 @@
 // src/pages/EnterpriseEspacios/BandejaDelDiaPage.jsx
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
-import initialReservations from '../../data/reservations';
+import { cancelarReserva, fechaDeLima, listarReservas, registrarInasistencia } from './enterpriseOperacionApi';
 
 import DailySummary from '../../partials/DailySummary';
 import ReservationRow from '../../partials/ReservationRow';
@@ -14,79 +14,69 @@ import { faMoon } from '@fortawesome/free-solid-svg-icons';
 import './BandejaDelDiaPage.css';
 
 
-function BandejaDelDiaPage({ empty = false }) {
-
-  const [reservations, setReservations] =
-    useState(initialReservations);
-
-  const [reservationToCancel, setReservationToCancel] =
-    useState(null);
-
-  const [cancellationReason, setCancellationReason] =
-    useState('');
-
-  const [cancellationDetail, setCancellationDetail] =
-    useState('');
-
-
-  // =========================
-  // REGISTRAR LLEGADA
-  // =========================
-
-  const registerArrival = (reservationId) => {
-
-    const updatedReservations =
-      reservations.map((reservation) => {
-
-        if (reservation.id === reservationId) {
-
-          return {
-            ...reservation,
-
-            status: 'Atendida',
-
-            arrivalTime:
-              new Date().toLocaleTimeString(
-                'es-PE',
-                {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                  hour12: false
-                }
-              )
-          };
-        }
-
-        return reservation;
-      });
-
-    setReservations(updatedReservations);
+function BandejaDelDiaPage() {
+  const today = fechaDeLima();
+  const selectedDate = new URLSearchParams(window.location.search).get('fecha') || today;
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(selectedDate) && Number.isFinite(Date.parse(selectedDate))
+    && new Date(selectedDate).toISOString().slice(0, 10) === selectedDate ? selectedDate : today;
+  const dateLabel = new Intl.DateTimeFormat('es-PE', {
+    timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+  }).format(new Date(day));
+  const dayLink = (offset) => {
+    const date = new Date(day);
+    date.setUTCDate(date.getUTCDate() + offset);
+    return `/enterprise/bandeja?fecha=${date.toISOString().slice(0, 10)}`;
   };
 
+  const [reservations, setReservations] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [reservationToCancel, setReservationToCancel] = useState(null);
+  const [cancellationReason, setCancellationReason] = useState('');
+  const [cancellationDetail, setCancellationDetail] = useState('');
 
-  // =========================
-  // MARCAR INASISTENCIA
-  // =========================
+  useEffect(() => {
+    let active = true;
+    listarReservas({ fecha: day })
+      .then((items) => { if (active) setReservations(items); })
+      .catch((failure) => { if (active) setError(failure.message); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [day]);
 
-  const markNoShow = (reservationId) => {
+  const waitingForTolerance = reservations.some((item) => item.status === 'Confirmada' && !item.canMarkNoShow);
+  useEffect(() => {
+    if (day !== today || busy || !waitingForTolerance) return;
+    let active = true;
+    const interval = setInterval(() => {
+      listarReservas({ fecha: day })
+        .then((items) => { if (active) setReservations(items); })
+        .catch((failure) => { if (active) setError(failure.message); });
+    }, 15000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [day, today, busy, waitingForTolerance]);
 
-    const updatedReservations =
-      reservations.map((reservation) => {
-
-        if (reservation.id === reservationId) {
-
-          return {
-            ...reservation,
-            status: 'Inasistencia'
-          };
-        }
-
-        return reservation;
-      });
-
-    setReservations(updatedReservations);
+  const updateReservation = async (operation) => {
+    if (busy) return false;
+    setError('');
+    setBusy(true);
+    try {
+      const updated = await operation();
+      setReservations((items) => items.map((item) => item.id === updated.id ? updated : item));
+      return true;
+    } catch (failure) {
+      setError(failure.message);
+      return false;
+    } finally {
+      setBusy(false);
+    }
   };
 
+  const markNoShow = (id) => updateReservation(() => registrarInasistencia(id));
 
   // =========================
   // ABRIR MODAL
@@ -126,44 +116,12 @@ function BandejaDelDiaPage({ empty = false }) {
   // CONFIRMAR CANCELACIÓN
   // =========================
 
-  const confirmCancellation = () => {
-
-    if (
-      !reservationToCancel ||
-      cancellationReason.trim() === ''
-    ) {
-      return;
-    }
-
-    const updatedReservations =
-      reservations.map((reservation) => {
-
-        if (
-          reservation.id ===
-          reservationToCancel.id
-        ) {
-
-          return {
-            ...reservation,
-
-            status: 'Cancelada',
-
-            cancellationReason:
-              cancellationReason,
-
-            cancellationDetail:
-              cancellationDetail
-          };
-        }
-
-        return reservation;
-      });
-
-    setReservations(updatedReservations);
-
-    closeCancellationModal();
+  const confirmCancellation = async () => {
+    if (!reservationToCancel || !cancellationReason.trim()) return;
+    const saved = await updateReservation(() =>
+      cancelarReserva(reservationToCancel.id, cancellationReason, cancellationDetail));
+    if (saved) closeCancellationModal();
   };
-
 
   // =========================
   // AGRUPAR POR ESPACIO
@@ -213,10 +171,7 @@ function BandejaDelDiaPage({ empty = false }) {
 
           <p className="daily-date">
 
-            {empty
-              ? 'Domingo 20/09/2026'
-              : `Lunes 14/09/2026 · ${reservations.length} reservas en los espacios a mi cargo`
-            }
+            {dateLabel}{!loading && ` · ${reservations.length} reservas`}
 
           </p>
 
@@ -232,7 +187,7 @@ function BandejaDelDiaPage({ empty = false }) {
           <div className="date-navigation">
 
             <a
-              href="/enterprise/bandeja"
+              href={dayLink(-1)}
               className="btn-date-arrow"
             >
               ‹
@@ -246,7 +201,7 @@ function BandejaDelDiaPage({ empty = false }) {
             </a>
 
             <a
-              href="/enterprise/bandeja/sin-reservas"
+              href={dayLink(1)}
               className="btn-date-arrow"
             >
               ›
@@ -257,7 +212,7 @@ function BandejaDelDiaPage({ empty = false }) {
 
           {/* En 5.2 no aparece Buscar reserva */}
 
-          {!empty && (
+          {(
 
             <a
               href="/enterprise/reservas/buscar"
@@ -277,7 +232,8 @@ function BandejaDelDiaPage({ empty = false }) {
           5.2 SIN RESERVAS
           ===================== */}
 
-      {empty ? (
+      {error && <p role="alert">{error}</p>}
+      {loading ? <p role="status">Cargando reservas…</p> : !error && reservations.length === 0 ? (
 
         <div className="empty-day-card">
 
@@ -289,15 +245,13 @@ function BandejaDelDiaPage({ empty = false }) {
 
 
           <h2 className="empty-day-title">
-            No hay reservas para hoy
+            No hay reservas para esta fecha
           </h2>
 
 
           <p className="empty-day-text">
 
-            Los espacios del campus no atienden los domingos.
-            Puedes revisar la jornada del lunes o registrar un
-            bloqueo por mantenimiento.
+            Puedes revisar la próxima jornada o registrar un bloqueo por mantenimiento.
 
           </p>
 
@@ -305,10 +259,10 @@ function BandejaDelDiaPage({ empty = false }) {
           <div className="empty-day-actions">
 
             <a
-              href="/enterprise/bandeja"
+              href={dayLink(1)}
               className="empty-day-primary"
             >
-              Ver el lunes 21/09
+              Ver el día siguiente
             </a>
 
             <a
@@ -408,9 +362,7 @@ function BandejaDelDiaPage({ empty = false }) {
                               reservation
                             }
 
-                            onRegisterArrival={
-                              registerArrival
-                            }
+                            busy={busy}
 
                             onMarkNoShow={
                               markNoShow
@@ -445,7 +397,9 @@ function BandejaDelDiaPage({ empty = false }) {
               reservationToCancel
             }
 
-            date="14/09/2026"
+            date={reservationToCancel?.date}
+            error={error}
+            busy={busy}
 
             reason={
               cancellationReason

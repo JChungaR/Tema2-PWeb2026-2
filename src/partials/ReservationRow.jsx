@@ -4,7 +4,7 @@ import React from 'react';
 
 function ReservationRow({
   reservation,
-  onRegisterArrival,
+  busy,
   onMarkNoShow,
   onCancel
 }) {
@@ -75,7 +75,7 @@ function ReservationRow({
 
       return (
         <span className="action-text">
-          Cancelada por el encargado
+          {reservation.cancellationSource ? 'Cancelada por el encargado' : 'Reserva cancelada'}
         </span>
       );
     }
@@ -95,43 +95,46 @@ function ReservationRow({
     }
 
 
-    /*
-     * CONFIRMADA
-     */
+    if (!reservation.canRegisterArrival && !reservation.canMarkNoShow && !reservation.canCancel) {
+      return null;
+    }
 
     return (
 
       <div className="operation-actions">
 
 
-        <a
-          href="/enterprise/bandeja/registro"
+        {reservation.canRegisterArrival && <a
+          href={`/enterprise/bandeja/registro?reserva=${reservation.id}`}
           className="operation-btn btn-arrival"
         >
           Registrar llegada
-        </a>
+        </a>}
 
 
-        <button
+        {reservation.status === 'Confirmada' && <button
           type="button"
           className="operation-btn btn-no-show"
+          disabled={busy || !reservation.canMarkNoShow}
+          title={`Disponible desde las ${reservation.noShowAvailableAt}`}
           onClick={() =>
             onMarkNoShow(reservation.id)
           }
         >
           Inasistencia
-        </button>
+        </button>}
 
 
-        <button
+        {reservation.canCancel && <button
           type="button"
           className="operation-btn btn-cancel-reservation"
+          disabled={busy}
           onClick={() =>
             onCancel(reservation.id)
           }
         >
           Cancelar
-        </button>
+        </button>}
 
 
       </div>

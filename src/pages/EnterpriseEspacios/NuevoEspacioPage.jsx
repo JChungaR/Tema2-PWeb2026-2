@@ -1,11 +1,7 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { crearEspacio } from './enterpriseEspaciosApi'
 import './NuevoEspacioPage.css'
-
-const CODIGOS_EXISTENTES = [
-  'E-201', 'E-202', 'H-304', 'H-305', 'H-201',
-  'N-105', 'Q-101', 'A-410', 'A-411', 'B-102'
-]
 
 const VALORES_INICIALES = {
   codigo: '',
@@ -46,6 +42,7 @@ export default function NuevoEspacioPage() {
   const [errores, setErrores] = useState({})
   const [mensaje, setMensaje] = useState('')
   const [tipoMensaje, setTipoMensaje] = useState('error')
+  const [guardando, setGuardando] = useState(false)
 
   function actualizarCampo(e) {
     const { name, value } = e.target
@@ -63,33 +60,13 @@ export default function NuevoEspacioPage() {
     setMensaje('')
   }
 
-  function obtenerEspaciosGuardados() {
-    try {
-      const datos = JSON.parse(
-        localStorage.getItem('espaciosReservaUL') || '[]'
-      )
-
-      return Array.isArray(datos) ? datos : []
-    } catch {
-      return []
-    }
-  }
-
   function validarFormulario() {
     const nuevosErrores = {}
     const codigo = formulario.codigo.trim().toUpperCase()
     const nombre = formulario.nombre.trim()
-    const espaciosGuardados = obtenerEspaciosGuardados()
 
     if (!codigo) {
       nuevosErrores.codigo = 'Ingresa el código del espacio.'
-    } else if (
-      CODIGOS_EXISTENTES.includes(codigo) ||
-      espaciosGuardados.some(
-        (espacio) => espacio.codigo?.toUpperCase() === codigo
-      )
-    ) {
-      nuevosErrores.codigo = 'Ya existe un espacio con este código.'
     }
 
     if (!nombre) {
@@ -163,39 +140,11 @@ export default function NuevoEspacioPage() {
     })
   }
 
-  function guardarEspacio(esBorrador = false) {
+  async function guardarEspacio(esBorrador = false) {
     const codigo = formulario.codigo.trim().toUpperCase()
-    const espaciosGuardados = obtenerEspaciosGuardados()
 
-    if (!esBorrador && !validarFormulario()) {
+    if (!validarFormulario()) {
       setMensaje('Revisa los campos señalados antes de guardar.')
-      setTipoMensaje('error')
-      return
-    }
-
-    if (esBorrador && !codigo && !formulario.nombre.trim()) {
-      setMensaje(
-        'Completa al menos el código o el nombre para guardar el borrador.'
-      )
-      setTipoMensaje('error')
-      return
-    }
-
-    if (
-      codigo &&
-      (
-        CODIGOS_EXISTENTES.includes(codigo) ||
-        espaciosGuardados.some(
-          (espacio) => espacio.codigo?.toUpperCase() === codigo
-        )
-      )
-    ) {
-      setErrores((actuales) => ({
-        ...actuales,
-        codigo: 'Ya existe un espacio con este código.'
-      }))
-
-      setMensaje('No se puede guardar: el código ya está registrado.')
       setTipoMensaje('error')
       return
     }
@@ -206,21 +155,16 @@ export default function NuevoEspacioPage() {
       nombre: formulario.nombre.trim(),
       aforo: Number(formulario.aforo) || 0,
       estado: esBorrador ? 'Borrador' : 'Disponible',
-      fotografias: fotografias.map((foto) => ({
-        nombre: foto.nombre
-      })),
-      fechaCreacion: new Date().toISOString()
+      es_borrador: esBorrador
     }
 
     try {
-      localStorage.setItem(
-        'espaciosReservaUL',
-        JSON.stringify([...espaciosGuardados, nuevoEspacio])
-      )
+      setGuardando(true)
+      await crearEspacio(nuevoEspacio)
 
       setMensaje(
         esBorrador
-          ? 'Borrador guardado en este navegador.'
+          ? 'Borrador guardado en la base de datos.'
           : 'Espacio guardado correctamente.'
       )
 
@@ -229,11 +173,14 @@ export default function NuevoEspacioPage() {
       if (!esBorrador) {
         setTimeout(() => navigate('/enterprise'), 700)
       }
-    } catch {
-      setMensaje(
-        'No se pudo guardar. Comprueba el almacenamiento del navegador.'
-      )
+    } catch (error) {
+      if (/código/i.test(error.message)) {
+        setErrores((actuales) => ({ ...actuales, codigo: error.message }))
+      }
+      setMensaje(error.message)
       setTipoMensaje('error')
+    } finally {
+      setGuardando(false)
     }
   }
 
@@ -483,6 +430,7 @@ export default function NuevoEspacioPage() {
                 type="button"
                 className="nuevo-btn-secundario"
                 onClick={() => guardarEspacio(true)}
+                disabled={guardando}
               >
                 Guardar borrador
               </button>
@@ -490,8 +438,9 @@ export default function NuevoEspacioPage() {
               <button
                 type="submit"
                 className="nuevo-btn-principal"
+                disabled={guardando}
               >
-                Guardar espacio
+                {guardando ? 'Guardando...' : 'Guardar espacio'}
               </button>
             </div>
           </div>

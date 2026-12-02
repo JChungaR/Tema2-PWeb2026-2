@@ -1,190 +1,56 @@
 // src/pages/EnterpriseEspacios/BusquedaReservasPage.jsx
 
 import React, {
-  useMemo,
+  useEffect,
   useState
 } from 'react';
 
+import { listarEspacios, listarReservas } from './enterpriseOperacionApi';
 import './BusquedaReservasPage.css';
 
 
 function BusquedaReservasPage() {
 
-  // =====================================================
-  // DATOS DEL MOCKUP
-  // =====================================================
+  const [searchText, setSearchText] = useState('');
+  const [activeSearch, setActiveSearch] = useState('');
+  const [spaceFilter, setSpaceFilter] = useState('Todos');
+  const [statusFilter, setStatusFilter] = useState('Todos');
+  const [spaces, setSpaces] = useState([]);
+  const [reservations, setReservations] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [spaceError, setSpaceError] = useState('');
 
-  const reservations = [
+  useEffect(() => {
+    let active = true;
+    listarEspacios()
+      .then((items) => { if (active) setSpaces(items); })
+      .catch((failure) => { if (active) setSpaceError(failure.message); });
+    return () => { active = false; };
+  }, []);
 
-    {
-      code: 'RSV-2026-0473',
-      student: 'Camila Rojas Quispe',
-      space: 'Lab. de Cómputo H-304',
-      date: '14/09',
-      time: '10:00',
-      status: 'Confirmada'
-    },
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError('');
+    setReservations([]);
+    listarReservas({
+      texto: activeSearch,
+      ...(spaceFilter !== 'Todos' && { espacio: spaceFilter }),
+    })
+      .then((items) => { if (active) setReservations(items); })
+      .catch((failure) => { if (active) setError(failure.message); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [activeSearch, spaceFilter]);
 
-    {
-      code: 'RSV-2026-0468',
-      student: 'Camila Rojas Quispe',
-      space: 'Cabina de Grabación N-105',
-      date: '14/09',
-      time: '09:00',
-      status: 'En curso'
-    },
-
-    {
-      code: 'RSV-2026-0461',
-      student: 'Andrea Villanueva Soto',
-      space: 'Lab. de Cómputo H-304',
-      date: '14/09',
-      time: '17:00',
-      status: 'Inasistencia'
-    },
-
-    {
-      code: 'RSV-2026-0455',
-      student: 'Camila Rojas Quispe',
-      space: 'Sala Grupal E-201',
-      date: '15/09',
-      time: '18:00',
-      status: 'Confirmada'
-    },
-
-    {
-      code: 'RSV-2026-0428',
-      student: 'Sebastián Loayza Prado',
-      space: 'Sala Grupal E-201',
-      date: '14/09',
-      time: '11:00',
-      status: 'Cancelada'
-    },
-
-    {
-      code: 'RSV-2026-0402',
-      student: 'Gabriela Ñahui Ccama',
-      space: 'Sala Biblioteca B-102',
-      date: '08/09',
-      time: '11:00',
-      status: 'Atendida'
-    }
-
-  ];
-
-
-  // =====================================================
-  // ESTADOS
-  // =====================================================
-
-  const [searchText, setSearchText] =
-    useState('RSV-2026');
-
-  const [activeSearch, setActiveSearch] =
-    useState('RSV-2026');
-
-  const [spaceFilter, setSpaceFilter] =
-    useState('Todos');
-
-  const [statusFilter, setStatusFilter] =
-    useState('Todos');
-
-
-  // =====================================================
-  // ESPACIOS DISPONIBLES
-  // =====================================================
-
-  const spaces = [
-    'Todos',
-    'Lab. de Cómputo H-304',
-    'Cabina de Grabación N-105',
-    'Sala Grupal E-201',
-    'Sala Biblioteca B-102'
-  ];
-
-
-  // =====================================================
-  // ESTADOS DISPONIBLES
-  // =====================================================
-
-  const statuses = [
-    'Todos',
-    'Confirmada',
-    'En curso',
-    'Inasistencia',
-    'Cancelada',
-    'Atendida'
-  ];
-
-
-  // =====================================================
-  // FILTRAR RESERVAS
-  // =====================================================
-
-  const filteredReservations =
-    useMemo(() => {
-
-      const search =
-        activeSearch
-          .trim()
-          .toLowerCase();
-
-
-      return reservations.filter(
-        reservation => {
-
-          const matchesSearch =
-            search === '' ||
-
-            reservation.code
-              .toLowerCase()
-              .includes(search) ||
-
-            reservation.student
-              .toLowerCase()
-              .includes(search);
-
-
-          const matchesSpace =
-            spaceFilter === 'Todos' ||
-            reservation.space === spaceFilter;
-
-
-          const matchesStatus =
-            statusFilter === 'Todos' ||
-            reservation.status === statusFilter;
-
-
-          return (
-            matchesSearch &&
-            matchesSpace &&
-            matchesStatus
-          );
-
-        }
-      );
-
-    }, [
-      activeSearch,
-      spaceFilter,
-      statusFilter
-    ]);
-
-
-  // =====================================================
-  // BUSCAR
-  // =====================================================
+  const statuses = ['Todos', 'Pendiente', 'Confirmada', 'En curso', 'Inasistencia', 'Cancelada', 'Atendida'];
+  const filteredReservations = reservations.filter((item) => statusFilter === 'Todos' || item.status === statusFilter);
 
   const handleSearch = (event) => {
-
     event.preventDefault();
-
-    setActiveSearch(
-      searchText
-    );
-
+    setActiveSearch(searchText.trim());
   };
-
 
   // =====================================================
   // CLASE DEL ESTADO
@@ -272,15 +138,9 @@ function BusquedaReservasPage() {
           }
         >
 
-          {spaces.map(space => (
-
-            <option
-              key={space}
-              value={space}
-            >
-              Espacio: {space}
-            </option>
-
+          <option value="Todos">Todos</option>
+          {spaces.map((space) => (
+            <option key={space.codigo} value={space.codigo}>{space.nombre}</option>
           ))}
 
         </select>
@@ -329,6 +189,8 @@ function BusquedaReservasPage() {
           CANTIDAD DE RESULTADOS
           ================================================= */}
 
+      {(error || spaceError) && <p role="alert">{error || spaceError}</p>}
+      {loading && <p role="status">Buscando reservas…</p>}
       <p className="search-reservations-count">
 
         {filteredReservations.length}
@@ -402,14 +264,14 @@ function BusquedaReservasPage() {
                 filteredReservations.map(
                   reservation => (
 
-                    <tr key={reservation.code}>
+                    <tr key={reservation.reservationCode}>
 
 
                       {/* CÓDIGO */}
 
                       <td className="search-code">
 
-                        {reservation.code}
+                        {reservation.reservationCode}
 
                       </td>
 
@@ -427,7 +289,7 @@ function BusquedaReservasPage() {
 
                       <td>
 
-                        {reservation.space}
+                        {reservation.space.name}
 
                       </td>
 
@@ -438,7 +300,7 @@ function BusquedaReservasPage() {
 
                         {reservation.date}
                         {' · '}
-                        {reservation.time}
+                        {reservation.startTime}
 
                       </td>
 

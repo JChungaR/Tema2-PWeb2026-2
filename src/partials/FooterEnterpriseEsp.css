@@ -44,26 +44,8 @@
     color: #FFFFFF;
 }
 
-
-/* =========================================================
-   RESPONSIVE
-   ========================================================= */
-
-@media (max-width: 991px) {
-
-    .enterprise-footer {
-        padding: 25px 30px;
-
-        flex-direction: column;
-
-        align-items: flex-start;
-
-        gap: 15px;
-    }
-
-    .enterprise-footer-right {
-        gap: 20px;
-
-        flex-wrap: wrap;
-    }
+.links {
+  text-decoration: none;
+  color: #FFFFFF;
 }
+

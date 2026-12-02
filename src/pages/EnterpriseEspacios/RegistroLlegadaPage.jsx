@@ -1,8 +1,8 @@
 // src/pages/EnterpriseEspacios/RegistroLlegadaPage.jsx
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
-import initialReservations from '../../data/reservations';
+import { cancelarReserva, obtenerReserva, registrarInasistencia, registrarLlegada } from './enterpriseOperacionApi';
 import CancellationModal from '../../partials/CancellationModal';
 
 import './RegistroLlegadaPage.css';
@@ -10,259 +10,93 @@ import './RegistroLlegadaPage.css';
 
 function RegistroLlegadaPage() {
 
-  // =========================
-  // DATOS
-  // =========================
+  const id = new URLSearchParams(window.location.search).get('reserva');
+  const [reservation, setReservation] = useState(null);
+  const [expanded, setExpanded] = useState(true);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [reservationToCancel, setReservationToCancel] = useState(null);
+  const [cancellationReason, setCancellationReason] = useState('');
+  const [cancellationDetail, setCancellationDetail] = useState('');
 
-  const [reservations, setReservations] =
-    useState(initialReservations);
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    obtenerReserva(id)
+      .then((item) => { if (active) setReservation(item); })
+      .catch((failure) => { if (active) setError(failure.message); });
+    return () => { active = false; };
+  }, [id]);
 
-
-  // =========================
-  // FILA EXPANDIDA
-  // =========================
-
-  const [expanded, setExpanded] =
-    useState(true);
-
-
-  // =========================
-  // MENSAJE SUPERIOR
-  // =========================
-
-  const [message, setMessage] =
-    useState('');
-
-
-  // =========================
-  // CANCELACIÓN
-  // =========================
-
-  const [reservationToCancel, setReservationToCancel] =
-    useState(null);
-
-  const [cancellationReason, setCancellationReason] =
-    useState('');
-
-  const [cancellationDetail, setCancellationDetail] =
-    useState('');
-
-
-  // =========================
-  // BUSCAR RESERVAS
-  // =========================
-
-  const camila = reservations.find(
-    reservation =>
-      reservation.reservationCode === 'RSV-2026-0473'
-  );
-
-  const andrea = reservations.find(
-    reservation =>
-      reservation.reservationCode === 'RSV-2026-0461'
-  );
-
-
-  // =========================
-  // ACTUALIZAR UNA RESERVA
-  // =========================
-
-  const updateReservation = (
-    reservationId,
-    changes
-  ) => {
-
-    setReservations(currentReservations =>
-
-      currentReservations.map(reservation =>
-
-        reservation.id === reservationId
-          ? {
-              ...reservation,
-              ...changes
-            }
-          : reservation
-
-      )
-
-    );
-  };
-
-
-  // =========================
-  // OBTENER HORA ACTUAL
-  // =========================
-
-  const getCurrentTime = () => {
-
-    return new Date().toLocaleTimeString(
-      'es-PE',
-      {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false
-      }
-    );
-
-  };
-
-
-  // =========================
-  // REGISTRAR LLEGADA
-  // =========================
-
-  const registerArrival = (
-    reservation,
-    late = false
-  ) => {
-
-    if (!reservation) {
-      return;
-    }
-
-    const arrivalTime =
-      getCurrentTime();
-
-
-    updateReservation(
-      reservation.id,
-      {
-        status: 'Atendida',
-        arrivalTime,
-        lateArrival: late
-      }
-    );
-
-
-    setMessage(
-      late
-        ? `Llegada tardía registrada a las ${arrivalTime} para ${reservation.reservationCode}.`
-        : `Llegada registrada a las ${arrivalTime} para ${reservation.reservationCode}.`
-    );
-
-  };
-
-
-  // =========================
-  // MARCAR INASISTENCIA
-  // =========================
-
-  const markNoShow = (reservation) => {
-
-    if (!reservation) {
-      return;
-    }
-
-
-    updateReservation(
-      reservation.id,
-      {
-        status: 'Inasistencia'
-      }
-    );
-
-
-    setMessage(
-      `Inasistencia registrada para ${reservation.reservationCode}.`
-    );
-
-  };
-
-
-  // =========================
-  // ABRIR CANCELACIÓN
-  // =========================
-
-  const openCancellationModal =
-    (reservation) => {
-
-      setReservationToCancel(
-        reservation
-      );
-
-      setCancellationReason('');
-
-      setCancellationDetail('');
-
+  useEffect(() => {
+    if (!id || busy || reservation?.status !== 'Confirmada' || reservation.canMarkNoShow) return;
+    let active = true;
+    const interval = setInterval(() => {
+      obtenerReserva(id)
+        .then((item) => { if (active) setReservation(item); })
+        .catch((failure) => { if (active) setError(failure.message); });
+    }, 15000);
+    return () => {
+      active = false;
+      clearInterval(interval);
     };
+  }, [id, busy, reservation?.status, reservation?.canMarkNoShow]);
 
+  const updateReservation = async (operation, successMessage) => {
+    if (busy) return false;
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      const updated = await operation();
+      setReservation(updated);
+      setMessage(successMessage(updated));
+      return true;
+    } catch (failure) {
+      setError(failure.message);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
 
-  // =========================
-  // CERRAR CANCELACIÓN
-  // =========================
+  const registerArrival = () => updateReservation(
+    () => registrarLlegada(reservation.id),
+    (updated) => `Llegada registrada a las ${updated.arrivalTime}.`
+  );
+
+  const markNoShow = () => updateReservation(
+    () => registrarInasistencia(reservation.id),
+    (updated) => `Inasistencia registrada para ${updated.reservationCode}.`
+  );
 
   const closeCancellationModal = () => {
-
     setReservationToCancel(null);
-
     setCancellationReason('');
-
     setCancellationDetail('');
-
   };
 
-
-  // =========================
-  // CONFIRMAR CANCELACIÓN
-  // =========================
-
-  const confirmCancellation = () => {
-
-    if (
-      !reservationToCancel ||
-      cancellationReason.trim() === ''
-    ) {
-      return;
-    }
-
-
-    updateReservation(
-      reservationToCancel.id,
-      {
-        status: 'Cancelada',
-
-        cancellationReason,
-
-        cancellationDetail
-      }
+  const confirmCancellation = async () => {
+    if (!reservationToCancel || !cancellationReason.trim()) return;
+    const saved = await updateReservation(
+      () => cancelarReserva(reservation.id, cancellationReason, cancellationDetail),
+      (updated) => `Reserva ${updated.reservationCode} cancelada.`
     );
-
-
-    setMessage(
-      `Reserva ${reservationToCancel.reservationCode} cancelada correctamente.`
-    );
-
-
-    closeCancellationModal();
-
+    if (saved) closeCancellationModal();
   };
 
-
-  // =========================
-  // SEGURIDAD
-  // =========================
-
-  if (!camila || !andrea) {
-
+  if (!reservation) {
     return (
-
       <div className="registro-llegada-page">
-
-        <h1 className="registro-llegada-title">
-          Bandeja del día · lunes 14/09/2026
-        </h1>
-
-        <p>
-          No se encontraron las reservas necesarias
-          para mostrar esta vista.
+        <h1 className="registro-llegada-title">Registro de llegada</h1>
+        <p role={error ? 'alert' : 'status'}>
+          {error || (id ? 'Cargando reserva…' : 'Selecciona una reserva desde la bandeja del día.')}
         </p>
-
+        <a href="/enterprise/bandeja">Volver a la bandeja</a>
       </div>
-
     );
-
   }
-
 
   // =========================
   // RENDER
@@ -278,7 +112,7 @@ function RegistroLlegadaPage() {
           ========================= */}
 
       <h1 className="registro-llegada-title">
-        Bandeja del día · lunes 14/09/2026
+        Bandeja del día · {reservation.date}
       </h1>
 
 
@@ -286,6 +120,7 @@ function RegistroLlegadaPage() {
           MENSAJE
           ========================= */}
 
+      {error && <p role="alert">{error}</p>}
       {message && (
 
         <div className="registro-success-message">
@@ -310,10 +145,176 @@ function RegistroLlegadaPage() {
       <section className="registro-reservas-card">
 
 
-        {/* =================================================
-            CAMILA
-            ================================================= */}
+        {reservation.canMarkNoShow ? (
+        <div className="registro-reserva registro-reserva-late">
 
+
+          <div className="registro-late-info">
+
+
+            <strong className="registro-late-title">
+
+              {reservation.student}
+
+              {' · '}
+
+              {reservation.startTime}
+              –
+              {reservation.endTime}
+
+              {' · '}
+
+              {reservation.reservationCode}
+
+            </strong>
+
+
+            <p className="registro-late-meta">
+
+              {reservation.studentCode}
+
+              {' · '}
+
+              {reservation.email}
+
+              {' · '}
+
+              {reservation.accumulatedNoShows}
+              {' '}
+              inasistencias acumuladas
+
+            </p>
+
+
+            <p className="registro-late-reason">
+
+              Motivo: {reservation.reason}
+
+              {' · '}
+
+              {reservation.attendees}
+              {' '}
+              asistentes
+
+            </p>
+
+
+            {reservation.arrivalTime && (
+
+              <p className="registro-late-reason">
+
+                Llegada registrada:
+                {' '}
+                {reservation.arrivalTime}
+
+              </p>
+
+            )}
+
+          </div>
+
+
+          {/* =========================
+              ACCIONES
+              ========================= */}
+
+          <aside
+            className="
+              registro-actions-panel
+              registro-actions-panel-late
+            "
+          >
+
+
+            <div
+              className="
+                registro-tolerance-card
+                registro-tolerance-expired
+              "
+            >
+
+              <span className="registro-tolerance-label">
+                TOLERANCIA VENCIDA
+              </span>
+
+              <strong className="registro-tolerance-time">
+
+                +{reservation.minutesPastStart} min
+
+              </strong>
+
+            </div>
+
+
+            {/* LLEGADA TARDÍA */}
+
+            <button
+
+              type="button"
+
+              className={
+                reservation.canRegisterArrival
+                  ? 'registro-btn registro-btn-late'
+                  : 'registro-btn registro-btn-disabled'
+              }
+
+              disabled={
+                busy || !reservation.canRegisterArrival
+              }
+
+              onClick={registerArrival}
+
+            >
+
+              {reservation.status === 'Atendida'
+                ? 'Llegada registrada'
+                : 'Registrar llegada tardía'
+              }
+
+            </button>
+
+
+            {/* INASISTENCIA */}
+
+            <button
+
+              type="button"
+
+              className={
+                reservation.canMarkNoShow
+                  ? 'registro-btn registro-btn-no-show'
+                  : 'registro-btn registro-btn-disabled'
+              }
+
+              disabled={
+                busy || !reservation.canMarkNoShow
+              }
+
+              onClick={markNoShow}
+
+            >
+
+              {reservation.status === 'Inasistencia'
+                ? 'Inasistencia registrada'
+                : 'Marcar inasistencia'
+              }
+
+            </button>
+
+
+            <button
+              type="button"
+              className="registro-btn registro-btn-cancel"
+              onClick={() => setReservationToCancel(reservation)}
+              disabled={busy || !reservation.canCancel}
+            >
+              Cancelar la reserva
+            </button>
+
+          </aside>
+
+        </div>
+        ) : (
         <div className="registro-reserva">
 
 
@@ -323,21 +324,21 @@ function RegistroLlegadaPage() {
 
             <div className="registro-bloque">
 
-              {camila.startTime}
+              {reservation.startTime}
               –
-              {camila.endTime}
+              {reservation.endTime}
 
             </div>
 
 
             <div className="registro-estudiante">
-              {camila.student}
+              {reservation.student}
             </div>
 
 
             <div className="registro-asistentes">
 
-              {camila.attendees}
+              {reservation.attendees}
               {' '}
               asistentes
 
@@ -345,7 +346,7 @@ function RegistroLlegadaPage() {
 
 
             <div className="registro-estado">
-              {camila.status}
+              {reservation.status}
             </div>
 
 
@@ -396,7 +397,7 @@ function RegistroLlegadaPage() {
                       </span>
 
                       <strong>
-                        {camila.reservationCode}
+                        {reservation.reservationCode}
                       </strong>
 
                     </div>
@@ -409,7 +410,7 @@ function RegistroLlegadaPage() {
                       </span>
 
                       <span>
-                        {camila.email}
+                        {reservation.email}
                       </span>
 
                     </div>
@@ -422,7 +423,7 @@ function RegistroLlegadaPage() {
                       </span>
 
                       <span>
-                        {camila.reason}
+                        {reservation.reason}
                       </span>
 
                     </div>
@@ -436,8 +437,8 @@ function RegistroLlegadaPage() {
 
                       <span>
 
-                        {camila.guests?.length > 0
-                          ? camila.guests.join(' · ')
+                        {reservation.guests?.length > 0
+                          ? reservation.guests.join(' · ')
                           : 'Sin invitados'
                         }
 
@@ -460,7 +461,7 @@ function RegistroLlegadaPage() {
                       </span>
 
                       <strong>
-                        {camila.studentCode}
+                        {reservation.studentCode}
                       </strong>
 
                     </div>
@@ -473,13 +474,13 @@ function RegistroLlegadaPage() {
                       </span>
 
                       <strong>
-                        {camila.accumulatedNoShows}
+                        {reservation.accumulatedNoShows}
                       </strong>
 
                     </div>
 
 
-                    {camila.arrivalTime && (
+                    {reservation.arrivalTime && (
 
                       <div className="registro-info-item">
 
@@ -488,7 +489,7 @@ function RegistroLlegadaPage() {
                         </span>
 
                         <strong>
-                          {camila.arrivalTime}
+                          {reservation.arrivalTime}
                         </strong>
 
                       </div>
@@ -509,7 +510,7 @@ function RegistroLlegadaPage() {
               <aside className="registro-actions-panel">
 
 
-                <div className="registro-tolerance-card">
+                {reservation.status === 'Confirmada' && <div className="registro-tolerance-card">
 
                   <span className="registro-tolerance-label">
                     TOLERANCIA
@@ -517,18 +518,18 @@ function RegistroLlegadaPage() {
 
                   <strong className="registro-tolerance-time">
 
-                    Faltan {camila.minutesRemaining} min
+                    {reservation.canMarkNoShow ? 'Tolerancia vencida' : `Faltan ${reservation.minutesRemaining} min`}
 
                   </strong>
 
                   <span className="registro-tolerance-description">
 
                     Podrás marcar la inasistencia
-                    a las {camila.noShowAvailableAt}.
+                    a las {reservation.noShowAvailableAt}.
 
                   </span>
 
-                </div>
+                </div>}
 
 
                 {/* REGISTRAR LLEGADA */}
@@ -538,24 +539,22 @@ function RegistroLlegadaPage() {
                   type="button"
 
                   className={
-                    camila.status === 'Confirmada'
-                      ? 'registro-btn registro-btn-primary'
+                    reservation.canRegisterArrival
+                      ? `registro-btn ${reservation.canMarkNoShow ? 'registro-btn-late' : 'registro-btn-primary'}`
                       : 'registro-btn registro-btn-disabled'
                   }
 
                   disabled={
-                    camila.status !== 'Confirmada'
+                    busy || !reservation.canRegisterArrival
                   }
 
-                  onClick={() =>
-                    registerArrival(camila)
-                  }
+                  onClick={registerArrival}
 
                 >
 
-                  {camila.status === 'Atendida'
+                  {reservation.status === 'Atendida'
                     ? 'Llegada registrada'
-                    : 'Registrar llegada'
+                    : reservation.canMarkNoShow ? 'Registrar llegada tardía' : 'Registrar llegada'
                   }
 
                 </button>
@@ -565,8 +564,9 @@ function RegistroLlegadaPage() {
 
                 <button
                   type="button"
-                  className="registro-btn registro-btn-disabled"
-                  disabled
+                  className={reservation.canMarkNoShow ? 'registro-btn registro-btn-no-show' : 'registro-btn registro-btn-disabled'}
+                  disabled={busy || !reservation.canMarkNoShow}
+                  onClick={markNoShow}
                 >
                   Marcar inasistencia
                 </button>
@@ -579,18 +579,16 @@ function RegistroLlegadaPage() {
                   type="button"
 
                   className={
-                    camila.status === 'Confirmada'
+                    reservation.canCancel
                       ? 'registro-btn registro-btn-cancel'
                       : 'registro-btn registro-btn-disabled'
                   }
 
                   disabled={
-                    camila.status !== 'Confirmada'
+                    busy || !reservation.canCancel
                   }
 
-                  onClick={() =>
-                    openCancellationModal(camila)
-                  }
+                  onClick={() => setReservationToCancel(reservation)}
 
                 >
                   Cancelar la reserva
@@ -606,177 +604,7 @@ function RegistroLlegadaPage() {
         </div>
 
 
-        {/* =================================================
-            ANDREA
-            ================================================= */}
-
-        <div className="registro-reserva registro-reserva-late">
-
-
-          <div className="registro-late-info">
-
-
-            <strong className="registro-late-title">
-
-              {andrea.student}
-
-              {' · '}
-
-              {andrea.startTime}
-              –
-              {andrea.endTime}
-
-              {' · '}
-
-              {andrea.reservationCode}
-
-            </strong>
-
-
-            <p className="registro-late-meta">
-
-              {andrea.studentCode}
-
-              {' · '}
-
-              {andrea.email}
-
-              {' · '}
-
-              {andrea.accumulatedNoShows}
-              {' '}
-              inasistencias acumuladas
-
-            </p>
-
-
-            <p className="registro-late-reason">
-
-              Motivo: {andrea.reason}
-
-              {' · '}
-
-              {andrea.attendees}
-              {' '}
-              asistentes
-
-            </p>
-
-
-            {andrea.arrivalTime && (
-
-              <p className="registro-late-reason">
-
-                Llegada registrada:
-                {' '}
-                {andrea.arrivalTime}
-
-              </p>
-
-            )}
-
-          </div>
-
-
-          {/* =========================
-              ACCIONES ANDREA
-              ========================= */}
-
-          <aside
-            className="
-              registro-actions-panel
-              registro-actions-panel-late
-            "
-          >
-
-
-            <div
-              className="
-                registro-tolerance-card
-                registro-tolerance-expired
-              "
-            >
-
-              <span className="registro-tolerance-label">
-                TOLERANCIA VENCIDA
-              </span>
-
-              <strong className="registro-tolerance-time">
-
-                +{andrea.lateMinutes} min
-
-              </strong>
-
-            </div>
-
-
-            {/* LLEGADA TARDÍA */}
-
-            <button
-
-              type="button"
-
-              className={
-                andrea.status === 'Confirmada'
-                  ? 'registro-btn registro-btn-late'
-                  : 'registro-btn registro-btn-disabled'
-              }
-
-              disabled={
-                andrea.status !== 'Confirmada'
-              }
-
-              onClick={() =>
-                registerArrival(
-                  andrea,
-                  true
-                )
-              }
-
-            >
-
-              {andrea.status === 'Atendida'
-                ? 'Llegada registrada'
-                : 'Registrar llegada tardía'
-              }
-
-            </button>
-
-
-            {/* INASISTENCIA */}
-
-            <button
-
-              type="button"
-
-              className={
-                andrea.status === 'Confirmada'
-                  ? 'registro-btn registro-btn-no-show'
-                  : 'registro-btn registro-btn-disabled'
-              }
-
-              disabled={
-                andrea.status !== 'Confirmada'
-              }
-
-              onClick={() =>
-                markNoShow(andrea)
-              }
-
-            >
-
-              {andrea.status === 'Inasistencia'
-                ? 'Inasistencia registrada'
-                : 'Marcar inasistencia'
-              }
-
-            </button>
-
-
-          </aside>
-
-        </div>
-
+        )}
 
       </section>
 
@@ -791,7 +619,9 @@ function RegistroLlegadaPage() {
           reservationToCancel
         }
 
-        date="14/09/2026"
+        date={reservation.date}
+        error={error}
+        busy={busy}
 
         reason={
           cancellationReason

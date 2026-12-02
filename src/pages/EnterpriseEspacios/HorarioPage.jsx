@@ -1,9 +1,8 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { guardarHorarios, listarHorarios } from './enterpriseEspaciosApi'
 import './HorarioPage.css'
-
-const CLAVE_HORARIOS = 'horariosReservaUL'
 
 const DIAS = [
   'Lunes',
@@ -31,28 +30,29 @@ function crearHorariosIniciales() {
   }))
 }
 
-function leerHorarios() {
-  try {
-    return JSON.parse(localStorage.getItem(CLAVE_HORARIOS) || '{}')
-  } catch {
-    return {}
-  }
-}
-
 function normalizarHorarios(guardados) {
   const iniciales = crearHorariosIniciales()
 
   if (!Array.isArray(guardados)) return iniciales
 
   return iniciales.map((inicial) => {
-    const guardado = guardados.find((item) => item.dia === inicial.dia)
+    const guardado = guardados.find((item) =>
+      item.dia === inicial.dia || Number(item.dia_semana) === inicial.id
+    )
 
-    if (!guardado) return inicial
+    if (!guardado) {
+      return guardados.length > 0
+        ? { ...inicial, activo: false, apertura: '', cierre: '' }
+        : inicial
+    }
 
     return {
       ...inicial,
       ...guardado,
-      duracion: Number(guardado.duracion) || 60,
+      activo: guardado.activo !== false,
+      apertura: String(guardado.hora_apertura || guardado.apertura || '').slice(0, 5),
+      cierre: String(guardado.hora_cierre || guardado.cierre || '').slice(0, 5),
+      duracion: Number(guardado.duracion_bloque || guardado.duracion) || 60,
     }
   })
 }
@@ -108,20 +108,30 @@ export default function HorarioPage() {
   const { codigo: parametro } = useParams()
   const codigo = (parametro || 'H-304').toUpperCase()
 
-  const [horarios, setHorarios] = useState(() => {
-    const guardados = leerHorarios()
-    return normalizarHorarios(guardados[codigo])
-  })
+  const [horarios, setHorarios] = useState(crearHorariosIniciales)
+  const [horariosGuardados, setHorariosGuardados] = useState(crearHorariosIniciales)
 
   const [diaVista, setDiaVista] = useState('Lunes')
   const [mensaje, setMensaje] = useState('')
   const [tipoMensaje, setTipoMensaje] = useState('exito')
 
   useEffect(() => {
-    const guardados = leerHorarios()
-    setHorarios(normalizarHorarios(guardados[codigo]))
+    let activo = true
+    listarHorarios(codigo)
+      .then((datos) => {
+        if (!activo) return
+        const normalizados = normalizarHorarios(datos)
+        setHorarios(normalizados)
+        setHorariosGuardados(normalizados)
+      })
+      .catch((error) => {
+        if (!activo) return
+        setTipoMensaje('error')
+        setMensaje(error.message)
+      })
     setDiaVista('Lunes')
     setMensaje('')
+    return () => { activo = false }
   }, [codigo])
 
   const horarioSeleccionado = horarios.find(
@@ -144,7 +154,7 @@ export default function HorarioPage() {
     setMensaje('')
   }
 
-  function guardarHorario() {
+  async function guardarHorario() {
     const invalido = horarios.some((horario) => {
       if (!horario.activo) return false
 
@@ -165,27 +175,24 @@ export default function HorarioPage() {
     }
 
     try {
-      const guardados = leerHorarios()
-
-      localStorage.setItem(
-        CLAVE_HORARIOS,
-        JSON.stringify({
-          ...guardados,
-          [codigo]: horarios,
-        })
-      )
-
+      await guardarHorarios(codigo, horarios.map((horario) => ({
+        dia_semana: horario.id,
+        hora_apertura: horario.apertura,
+        hora_cierre: horario.cierre,
+        duracion_bloque: horario.duracion,
+        activo: horario.activo,
+      })))
+      setHorariosGuardados(horarios)
       setTipoMensaje('exito')
       setMensaje('Horario guardado correctamente.')
-    } catch {
+    } catch (error) {
       setTipoMensaje('error')
-      setMensaje('No se pudo guardar el horario.')
+      setMensaje(error.message)
     }
   }
 
   function cancelarCambios() {
-    const guardados = leerHorarios()
-    setHorarios(normalizarHorarios(guardados[codigo]))
+    setHorarios(horariosGuardados)
     setMensaje('')
   }
 

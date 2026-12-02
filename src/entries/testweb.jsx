@@ -1,7 +1,7 @@
 // src/entries/testweb.jsx
 
 import React from 'react'
-import ReactDOM from 'react-dom/client'
+import ReactDOM from 'react-dom/client';
 import Navbar from "../partials/Navbar.jsx";
 
 const container = document.getElementById('root')

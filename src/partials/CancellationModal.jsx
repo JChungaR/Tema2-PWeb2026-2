@@ -7,6 +7,8 @@ function CancellationModal({
   date,
   reason,
   detail,
+  error,
+  busy,
   onReasonChange,
   onDetailChange,
   onConfirm,
@@ -164,19 +166,13 @@ function CancellationModal({
 
         <div className="cancel-modal-warning">
 
-          <strong>
-            El motivo será visible para la estudiante
-          </strong>
-
-          {' '}
-
-          en su detalle de reserva y en el correo de aviso.
-
+          El motivo y el detalle se guardarán en el historial de la reserva.
           <br />
-
           Esta cancelación no genera inasistencia.
 
         </div>
+
+        {error && <p role="alert">{error}</p>}
 
 
         {/* =========================
@@ -198,7 +194,7 @@ function CancellationModal({
             type="button"
             className="cancel-modal-confirm"
             onClick={onConfirm}
-            disabled={!reason}
+            disabled={!reason || busy}
           >
             Cancelar la reserva
           </button>

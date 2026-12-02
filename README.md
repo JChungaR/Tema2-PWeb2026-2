@@ -68,3 +68,26 @@ Instalar dependencias:
 npm install -g vercel
 vercel login
 vercel --prod
+
+## Configuración local
+
+1. Copiar `.env.example` como `.env` y colocar la contraseña de PostgreSQL.
+2. Crear una base de datos PostgreSQL vacía llamada `reservaul`.
+3. Instalar dependencias y ejecutar las migraciones:
+
+       npm install
+       npm run db:up
+
+4. Iniciar la aplicación:
+
+       npm run dev
+
+5. Abrir `http://localhost:3000/sign-in`.
+
+Usuario encargado de prueba:
+
+    encargado@ulima.edu.pe
+    Encargado123
+
+El archivo `.env` no se versiona porque contiene credenciales. Todas las
+variables requeridas están documentadas en `.env.example`.

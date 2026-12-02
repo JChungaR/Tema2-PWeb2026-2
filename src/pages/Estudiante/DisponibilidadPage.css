@@ -1,0 +1,518 @@
+
+/* =========================================
+   H3: DISPONIBILIDAD Y BUSQUEDA
+   ReservaUL - Universidad de Lima
+========================================= */
+
+.h3-contenedor {
+  --h3-verde: #136F63;
+  --h3-verde-oscuro: #0D5249;
+  --h3-verde-claro: #E2F1EE;
+  --h3-tinta: #152322;
+  --h3-secundario: #6A7A78;
+  --h3-fondo: #F6F8F8;
+  --h3-superficie: #FFFFFF;
+  --h3-borde: #DEE5E4;
+
+  min-height: 100vh;
+  background-color: var(--h3-fondo);
+  color: var(--h3-tinta);
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 14px;
+}
+
+/* ENCABEZADO */
+
+.h3-header {
+  background-color: #FFFFFF;
+  color: var(--h3-tinta);
+  padding: 18px 5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--h3-borde);
+  box-shadow: 0 2px 8px rgba(21, 35, 34, 0.04);
+}
+
+.h3-header h1 {
+  color: var(--h3-verde);
+  font-size: 25px;
+  margin: 0;
+  font-weight: 700;
+}
+
+.h3-nav {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.h3-nav a {
+  color: var(--h3-tinta);
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+
+.h3-nav a:hover {
+  color: var(--h3-verde);
+}
+
+.h3-rol {
+  background-color: var(--h3-verde-claro);
+  color: var(--h3-verde-oscuro);
+  padding: 8px 13px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 0.6px;
+}
+
+/* CONTENIDO PRINCIPAL */
+
+.h3-contenido {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 32px 5%;
+}
+
+.h3-contenido > h2 {
+  color: var(--h3-tinta);
+  font-size: 28px;
+  margin: 0 0 8px;
+}
+
+.h3-descripcion {
+  color: var(--h3-secundario);
+  font-size: 15px;
+  margin-bottom: 28px;
+}
+
+/* DISTRIBUCION DE FILTROS Y RESULTADOS */
+
+.h3-layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 25px;
+  align-items: start;
+}
+
+/* PANEL DE FILTROS */
+
+.h3-filtros {
+  background-color: var(--h3-superficie);
+  padding: 24px;
+  border: 1px solid var(--h3-borde);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(21, 35, 34, 0.04);
+}
+
+.h3-filtros h3 {
+  color: var(--h3-tinta);
+  font-size: 18px;
+  margin: 0 0 22px;
+}
+
+.h3-filtros label {
+  display: block;
+  margin: 17px 0 8px;
+  color: var(--h3-tinta);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.h3-filtros input,
+.h3-filtros select {
+  width: 100%;
+  min-height: 42px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--h3-borde);
+  border-radius: 7px;
+  background-color: #FFFFFF;
+  color: var(--h3-tinta);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.h3-filtros input:focus,
+.h3-filtros select:focus {
+  border-color: var(--h3-verde);
+  box-shadow: 0 0 0 3px rgba(19, 111, 99, 0.12);
+}
+
+.h3-filtros input::placeholder {
+  color: #9AA6A3;
+}
+
+/* BOTONES */
+
+.h3-filtros button,
+.h3-tarjeta button,
+.h3-vacio button {
+  min-height: 40px;
+  border: none;
+  border-radius: 7px;
+  padding: 10px 15px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.h3-tarjeta button,
+.h3-vacio button {
+  background-color: var(--h3-verde);
+  color: #FFFFFF;
+}
+
+.h3-tarjeta button:hover,
+.h3-vacio button:hover {
+  background-color: var(--h3-verde-oscuro);
+  transform: translateY(-1px);
+}
+
+.h3-boton-secundario {
+  width: 100%;
+  margin-top: 22px;
+  background-color: var(--h3-verde-claro);
+  color: var(--h3-verde-oscuro);
+}
+
+.h3-boton-secundario:hover {
+  background-color: #CBE6E0;
+}
+
+/* RESULTADOS */
+
+.h3-resultados > h3 {
+  margin: 0 0 8px;
+  color: var(--h3-tinta);
+  font-size: 20px;
+}
+
+.h3-resultados > p {
+  margin: 0 0 18px;
+  color: var(--h3-secundario);
+  font-size: 13px;
+}
+
+.h3-tarjetas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+/* TARJETAS DE ESPACIOS */
+
+.h3-tarjeta {
+  background-color: var(--h3-superficie);
+  border: 1px solid var(--h3-borde);
+  border-radius: 12px;
+  padding: 22px;
+  box-shadow: 0 2px 8px rgba(21, 35, 34, 0.04);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.h3-tarjeta:hover {
+  box-shadow: 0 8px 22px rgba(21, 35, 34, 0.09);
+  transform: translateY(-2px);
+}
+
+.h3-etiqueta {
+  display: inline-block;
+  padding: 5px 9px;
+  background-color: var(--h3-verde-claro);
+  color: var(--h3-verde-oscuro);
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.h3-tarjeta h4 {
+  color: var(--h3-tinta);
+  font-size: 17px;
+  line-height: 1.4;
+  margin: 14px 0;
+}
+
+.h3-tarjeta p {
+  color: var(--h3-secundario);
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+
+.h3-tarjeta p strong {
+  color: var(--h3-tinta);
+}
+
+.h3-tarjeta button {
+  width: 100%;
+  margin-top: 12px;
+}
+
+/* ESTADO SIN RESULTADOS */
+
+.h3-vacio {
+  background-color: #FFFFFF;
+  border: 1px dashed var(--h3-borde);
+  border-radius: 12px;
+  padding: 35px 20px;
+  text-align: center;
+}
+
+.h3-vacio h4 {
+  color: var(--h3-tinta);
+  font-size: 18px;
+  margin: 0 0 10px;
+}
+
+.h3-vacio p {
+  color: var(--h3-secundario);
+  line-height: 1.6;
+}
+
+.h3-vacio button {
+  margin-top: 10px;
+}
+
+/* CALENDARIO SEMANAL */
+
+.h3-calendario {
+  margin-top: 35px;
+  padding: 25px;
+  background-color: #FFFFFF;
+  border: 1px solid var(--h3-borde);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(21, 35, 34, 0.04);
+}
+
+.h3-calendario-titulo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.h3-calendario-titulo h3 {
+  margin: 0 0 8px;
+  color: var(--h3-tinta);
+  font-size: 21px;
+}
+
+.h3-calendario-titulo p {
+  color: var(--h3-secundario);
+  margin: 0;
+  font-size: 13px;
+}
+
+.h3-semana-botones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.h3-semana-botones button {
+  min-height: 36px;
+  padding: 8px 13px;
+  border: 1px solid var(--h3-borde);
+  border-radius: 6px;
+  background-color: #FFFFFF;
+  color: var(--h3-verde-oscuro);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.h3-semana-botones button:hover {
+  background-color: var(--h3-verde-claro);
+}
+
+/* LEYENDA DEL CALENDARIO */
+
+.h3-leyenda {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin: 24px 0 18px;
+}
+
+.h3-leyenda span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--h3-secundario);
+  font-size: 12px;
+}
+
+.h3-leyenda i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+/* TABLA DEL CALENDARIO */
+
+.h3-tabla-contenedor {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--h3-borde);
+  border-radius: 8px;
+}
+
+.h3-tabla {
+  width: 100%;
+  min-width: 750px;
+  border-collapse: collapse;
+  background-color: #FFFFFF;
+  color: var(--h3-tinta);
+  font-size: 12px;
+}
+
+.h3-tabla th,
+.h3-tabla td {
+  padding: 10px 8px;
+  border: 1px solid var(--h3-borde);
+  text-align: center;
+}
+
+.h3-tabla thead th {
+  background-color: var(--h3-verde-oscuro);
+  color: #FFFFFF;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.h3-tabla tbody th {
+  background-color: var(--h3-fondo);
+  color: var(--h3-tinta);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.h3-tabla tbody tr:hover {
+  background-color: #F1F7F5;
+}
+
+/* ESTADOS DE DISPONIBILIDAD */
+
+.h3-bloque {
+  display: block;
+  padding: 7px 5px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.h3-libre {
+  background-color: #E2F1EE;
+  color: #17663B;
+}
+
+.h3-ocupado {
+  background-color: #FBE9E7;
+  color: #B4322B;
+}
+
+.h3-no-disponible {
+  background-color: #E9EEED;
+  color: #52615F;
+}
+
+/* NOTA DEL CALENDARIO */
+
+.h3-nota {
+  margin: 18px 0 0;
+  color: var(--h3-secundario);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* ACCESIBILIDAD */
+
+.h3-contenedor button:focus-visible,
+.h3-contenedor a:focus-visible {
+  outline: 3px solid var(--h3-verde);
+  outline-offset: 3px;
+}
+
+/* TABLETS */
+
+@media (max-width: 1000px) {
+  .h3-layout {
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .h3-tarjetas {
+    grid-template-columns: 1fr;
+  }
+
+  .h3-contenido {
+    padding: 28px 3%;
+  }
+}
+
+/* CELULARES */
+
+@media (max-width: 650px) {
+  .h3-header {
+    padding: 17px 5%;
+    align-items: flex-start;
+  }
+
+  .h3-header h1 {
+    font-size: 22px;
+  }
+
+  .h3-nav {
+    width: 100%;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .h3-contenido {
+    padding: 24px 4%;
+  }
+
+  .h3-contenido > h2 {
+    font-size: 23px;
+  }
+
+  .h3-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .h3-filtros {
+    padding: 20px;
+  }
+
+  .h3-calendario {
+    padding: 16px;
+  }
+
+  .h3-calendario-titulo {
+    align-items: flex-start;
+  }
+
+  .h3-semana-botones {
+    flex-wrap: wrap;
+  }
+
+  .h3-leyenda {
+    gap: 12px;
+  }
+}
