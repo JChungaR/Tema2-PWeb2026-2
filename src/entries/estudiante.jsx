@@ -26,6 +26,9 @@ import { DetalleReserva } from '../pages/reservas/DetalleReserva.jsx';
 
 import MisIncidenciasPage from '../pages/Estudiante/MisIncidenciasPage.jsx';
 import ReportarIncidenciaPage from '../pages/Estudiante/ReportarIncidenciaPage.jsx';
+import MisIncidenciasPage from '../pages/Estudiante/MisIncidenciasPage.jsx';
+import ReportarIncidenciaPage from '../pages/Estudiante/ReportarIncidenciaPage.jsx';
+import DetalleIncidenciaPage from '../pages/Estudiante/DetalleIncidenciaPage.jsx';
 
 
 // ========================================
@@ -121,9 +124,11 @@ function App() {
 
                     <Route path="mis-incidencias" element={<MisIncidenciasPage />} />
 
-                    <Route path="reportar-incidencia" element={<ReportarIncidenciaPage />} />
+                    <Route path="reportar-incidencia" element={<ReportarIncidenciaPage />} /> 
 
                     <Route path="disponibilidad" element={<DisponibilidadPage />} />
+
+                    <Route path="incidencias/:id" element={<DetalleIncidenciaPage />} /> 
 
                 </Route>
 

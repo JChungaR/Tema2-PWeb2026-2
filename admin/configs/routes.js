@@ -22,7 +22,8 @@ import * as seguimientoApi from '../apis/seguimiento_incidencia_api.js';
 import * as bloqueoApi from '../apis/bloqueo_mantenimiento_api.js';
 import * as enterpriseEspacioApi from '../apis/enterprise_espacio_api.js';
 import * as enterpriseOperacionApi from '../apis/enterprise_operacion_api.js';
-
+import * as incidenciaEstudianteApi from '../apis/incidencia_estudiante.js';
+  
 import {
     requireAuth,
     soloRolAdministrador,
@@ -386,6 +387,25 @@ router.put('/api/v1/enterprise/espacios/:codigo/estado', requireAuth, soloRolEnc
     enterpriseEspacioApi.cambiarEstado);
 
 // =====================================================
+// API INCIDENCIAS (HU-6)
+// =====================================================
+
+router.get('/api/v1/mis-incidencias', requireAuth, soloRolEstudiante,
+    incidenciaEstudianteApi.listarMisIncidencias);
+router.post('/api/v1/estudiante/incidencias', requireAuth, soloRolEstudiante,
+    incidenciaEstudianteApi.crearIncidencia);
+router.get('/api/v1/estudiante/incidencias/:id', requireAuth, soloRolEstudiante,
+    incidenciaEstudianteApi.obtenerDetalleIncidencia);
+router.post('/api/v1/estudiante/incidencias/:id/seguimientos', requireAuth, soloRolEstudiante,
+    incidenciaEstudianteApi.agregarInformacion);
+router.get('/api/v1/enterprise/incidencias', requireAuth, soloRolEncargado,
+    incidenciaEstudianteApi.listarBandejaEncargado);
+router.put('/api/v1/enterprise/incidencias/:id/estado', requireAuth, soloRolEncargado,
+    incidenciaEstudianteApi.cambiarEstadoIncidencia);
+router.post('/api/v1/enterprise/incidencias/:id/seguimientos', requireAuth, soloRolEncargado,
+    incidenciaEstudianteApi.registrarSeguimientoEncargado);
+
+// =====================================================
 // VISTAS ESTUDIANTE
 // =====================================================
 
@@ -399,6 +419,7 @@ router.get('/estudiante/detalle/:id', requireAuth, soloRolEstudiante, student.ho
 router.get('/estudiante/disponibilidad', requireAuth, soloRolEstudiante, student.home);
 router.get('/estudiante/mis-incidencias', requireAuth, soloRolEstudiante, student.home);
 router.get('/estudiante/reportar-incidencia', requireAuth, soloRolEstudiante, student.home);
+router.get('/estudiante/incidencias/:id', requireAuth, soloRolEstudiante, student.home);
 
 // =====================================================
 // VISTAS ENCARGADO

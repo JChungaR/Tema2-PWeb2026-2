@@ -32,7 +32,7 @@ export const crearEspacio = async (req, res) => {
         res.status(400).json({ error: error.message });
     }
 };
-
+    
 export const actualizarEspacio = async (req, res) => {
     try {
         res.json(
