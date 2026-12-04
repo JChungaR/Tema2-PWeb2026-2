@@ -4,7 +4,6 @@ import { Router } from 'express';
 import * as admins from '../controllers/admin_controllers.js';
 import * as student from '../controllers/student_controllers.js';
 import * as enterpriseEsp from '../controllers/enterpriseEsp_controllers.js';
-import * as nationApis from '../apis/nations_apis.js';
 
 import * as usuarioApi from '../apis/usuario_api.js';
 import * as rolApi from '../apis/rol_api.js';
@@ -59,21 +58,11 @@ router.post('/api/v1/enterprise/operacion/bloqueos', requireAuth, soloRolEncarga
 // =====================================================
 
 router.get('/admin', requireAuth, soloRolAdministrador, admins.home);
-router.get('/admin/players', requireAuth, soloRolAdministrador, admins.home);
-router.get('/admin/teams', requireAuth, soloRolAdministrador, admins.home);
-router.get('/admin/leagues', requireAuth, soloRolAdministrador, admins.home);
-router.get('/admin/nations', requireAuth, soloRolAdministrador, admins.home);
-router.get('/admin/catalogs', requireAuth, soloRolAdministrador, admins.home);
-
-// =====================================================
-// API NATIONS
-// =====================================================
-
-router.get('/api/v1/nations', nationApis.listNations);
-router.get('/api/v1/nations/:id', nationApis.getNationById);
-router.post('/api/v1/nations', nationApis.createNation);
-router.put('/api/v1/nations/:id', nationApis.updateNation);
-router.delete('/api/v1/nations/:id', nationApis.deleteNation);
+router.get('/admin/usuarios', requireAuth, soloRolAdministrador, admins.home);
+router.get('/admin/espacios', requireAuth, soloRolAdministrador, admins.home);
+router.get('/admin/reservas', requireAuth, soloRolAdministrador, admins.home);
+router.get('/admin/incidencias', requireAuth, soloRolAdministrador, admins.home);
+router.get('/admin/equipamientos', requireAuth, soloRolAdministrador, admins.home);
 
 // =====================================================
 // API USUARIO

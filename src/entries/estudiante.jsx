@@ -26,8 +26,6 @@ import { DetalleReserva } from '../pages/reservas/DetalleReserva.jsx';
 
 import MisIncidenciasPage from '../pages/Estudiante/MisIncidenciasPage.jsx';
 import ReportarIncidenciaPage from '../pages/Estudiante/ReportarIncidenciaPage.jsx';
-import MisIncidenciasPage from '../pages/Estudiante/MisIncidenciasPage.jsx';
-import ReportarIncidenciaPage from '../pages/Estudiante/ReportarIncidenciaPage.jsx';
 import DetalleIncidenciaPage from '../pages/Estudiante/DetalleIncidenciaPage.jsx';
 
 

@@ -1,10 +1,16 @@
 
 import usuarioService from '../services/usuario_service.js';
 
+const ocultarPassword = (usuario) => {
+    const datos = usuario?.toJSON ? usuario.toJSON() : { ...usuario };
+    delete datos.password_hash;
+    return datos;
+};
+
 export const listarUsuarios = async (req, res) => {
     try {
         const usuarios = await usuarioService.listarUsuarios();
-        res.json(usuarios);
+        res.json(usuarios.map(ocultarPassword));
     } catch (error) {
         res.status(500).json({ error: error.message });
     }
@@ -18,7 +24,7 @@ export const obtenerUsuario = async (req, res) => {
             return res.status(404).json({ error: 'Usuario no encontrado' });
         }
 
-        res.json(usuario);
+        res.json(ocultarPassword(usuario));
     } catch (error) {
         res.status(500).json({ error: error.message });
     }
@@ -32,7 +38,7 @@ export const obtenerUsuarioPorCorreo = async (req, res) => {
             return res.status(404).json({ error: 'Usuario no encontrado' });
         }
 
-        res.json(usuario);
+        res.json(ocultarPassword(usuario));
     } catch (error) {
         res.status(500).json({ error: error.message });
     }
